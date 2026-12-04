@@ -17,7 +17,7 @@ html,body{margin:0;background:var(--bg);color:var(--sand);font-family:"Space Gro
 button,select{font:inherit;color:var(--sand);background:var(--panel2);border:1px solid var(--line);border-radius:8px;cursor:pointer}
 button:disabled{opacity:.35}
 /* parametri */
-.p1{display:grid;grid-template-columns:1fr 1.25fr .8fr 1.15fr .9fr;gap:5px;align-items:end}
+.p1{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;align-items:end}
 .p1 label{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;flex-direction:column;gap:2px;min-width:0}
 .p1 label b{color:var(--sand);font-weight:500}
 select{padding:5px 4px;font-size:13px;width:100%}
@@ -98,7 +98,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px}
 .cc{position:relative}.cbar{position:absolute;top:2px;left:2px;right:2px;display:flex;justify-content:space-between;pointer-events:none}
 .cb{pointer-events:auto;width:20px;height:20px;padding:0;font-size:11px;line-height:1;border-radius:6px;background:#1a1511;color:var(--muted)}
 .cc .nm{padding:0 18px}
-button.cc.empty{font:inherit;color:#7a6a55;cursor:pointer;background:transparent}
+div.cc.empty{position:relative;font:inherit;color:#7a6a55;cursor:pointer;background:transparent}
 .fd.out{opacity:.55}.nt.bend rect{stroke:#e0a83e}
 code{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ochre)}
 .vpanel{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:6px;padding:6px 4px 0;border-top:1px solid var(--line)}
@@ -114,6 +114,11 @@ code{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ochre)}
 .wv{cursor:pointer}
 .edwrap{position:relative}.edph{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.7;left:0;pointer-events:none}
 .meter i.hot{background:#d0562b}
+.cpick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1;font-size:16px}
+.cb.rm{position:relative;z-index:2}.cb.dd{display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
+.rules{padding:2px 4px 4px}.rule{font-size:11.5px;line-height:1.45;margin-top:3px}
+button.mini{font-size:10.5px;padding:2px 7px;border-radius:6px;margin-left:4px;vertical-align:middle}
+.vpanel[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -124,6 +129,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ochre)}
     <div class="p1">
       <label>Tonalità<select id="key"><option value="r">Casuale</option></select></label>
       <label>Scala<select id="scaleSel"><option value="r">Casuale</option></select></label>
+      <label>Giro<select id="progSel"><option value="r">Casuale</option></select></label>
       <label>Accordi<select id="nChords"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
       <label>Tempo <b id="bpmv">100</b><input type="range" id="bpm" min="55" max="165" value="100"></label>
       <label>Swing <b id="swv">57</b><input type="range" id="swing" min="50" max="70" value="57"></label>
@@ -154,7 +160,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ochre)}
   <section class="box" id="chords"><div class="meta" style="grid-column:1/-1;padding:18px;text-align:center">Gli accordi appaiono qui</div></section>
   <section class="trk" id="trk-chords"></section>
   <section class="box ed" id="ed-chords" hidden></section>
-  <section class="box" id="fret"><div class="fhead"><label>Posizione<select id="posSel"><option value="r">Varia</option><option value="0">Pos. 1</option><option value="1">Pos. 2</option><option value="2">Pos. 3</option><option value="3">Pos. 4</option><option value="4">Pos. 5</option><option value="homme">Guitar Moves</option></select></label><label>Solo<select id="leadSel"><option value="phrase">Frasi</option><option value="tech">Tecnica</option></select></label><button id="nameBtn" class="act">Gradi</button><button id="newLead" class="act">🎲 Frase</button></div><div class="finfo" id="fretInfo"></div><div id="fretSvg"></div><div class="cap" id="fretCap">anello giallo = note dell'accordo in corso</div></section>
+  <section class="box" id="fret"><div class="fhead"><label>Posizione<select id="posSel"><option value="r">Varia</option><option value="0">Pos. 1</option><option value="1">Pos. 2</option><option value="2">Pos. 3</option><option value="3">Pos. 4</option><option value="4">Pos. 5</option><option value="homme">Guitar Moves</option></select></label><label>Solo<select id="leadSel"><option value="phrase">Frasi</option><option value="tech">Tecnica</option></select></label><button id="nameBtn" class="act">Gradi</button><button id="newLead" class="act">🎲 Frase</button></div><div class="finfo" id="fretInfo"></div><div id="fretSvg"></div><div id="fretRules" class="rules"></div><div class="cap" id="fretCap">anello giallo = note dell'accordo in corso</div></section>
   <section class="box tabbox"><div class="tabhead"><div class="cap" id="tabCap">tablatura del solo</div><div class="tv"><button data-v="live" class="on">Live</button><button data-v="page">Pagina</button></div></div><div id="tab"></div></section>
   <section class="trk" id="trk-scale"></section>
   <section class="box ed" id="ed-scale" hidden></section>
@@ -164,7 +170,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ochre)}
   <details id="settings"><summary>Registrazione e mix</summary>
     <div class="set">
       <div class="row"><button id="micBtn">🎙 Microfono</button><div class="meter"><i id="meterBar"></i></div></div>
-      <div class="note" id="micMsg">Il registratore è libero, come un looper a pedale: premi ● e suona, premi ■ per fermare. Il silenzio iniziale e finale viene tagliato da solo e il pezzo parte subito in loop, da solo, senza la base. Tocca la forma d'onda per scegliere inizio e fine. ▶ lo riascolta, il Play in alto torna alla base. Registra in cuffia.</div>
+      <div class="note" id="micMsg">Il registratore è libero, come un looper a pedale: premi ● e suona il giro; alla fine fai partire il primo colpo del giro successivo e fermati subito, poi premi ■. Il loop viene tagliato dal primo attacco fino a subito prima di quel colpo finale. Il silenzio iniziale e finale viene tagliato da solo e il pezzo parte subito in loop, da solo, senza la base. Tocca la forma d'onda per scegliere inizio e fine. ▶ lo riascolta, il Play in alto torna alla base. Registra in cuffia.</div>
     </div>
   </details>
 
@@ -616,7 +622,9 @@ function genTech(shape){
 function gen(kind,newList){
   const fixed=$('scaleSel').value;let sk,pr,key,cp,br,os,list,shape;
   if(kind==='all'||!ex){
-    sk=fixed==='r'?wpick(SCALES):fixed;pr=pick(SCALES[sk].progs);key=getKey();
+    const pv=$('progSel').value;
+    if(pv!=='r'){const [psk,pi]=pv.split('|');sk=psk;pr=SCALES[psk].progs[+pi];}
+    else{sk=fixed==='r'?wpick(SCALES):fixed;pr=pick(SCALES[sk].progs);}key=getKey();
     cp=pick(COMPS);br=pick(BASSR);os=pick(OSTINATI);
     list=growList(sk,pr,[],+$('nChords').value);
     if(!locked())setBpm(cp.p.startsWith('P')?86+rnd(40):72+rnd(48));
@@ -656,6 +664,11 @@ function setMode(m){mode=m;
   else{set('tBass',true);set('tComp',!mineOk);set('tLead',false);}
 }
 /* --- modifica accordi in qualsiasi momento --- */
+function chordOptions(sc,key){
+  const ins=[],outs=[];const QL=['maj','min','7','m7','5','6','m6','sus2','sus4','7#9','7b9','dim7','m7b5','aug'];
+  for(let o=0;o<12;o++)QL.forEach(q=>{const lab=`${nn(key+o)}${Q[q].s} · ${roman(o,q)}`,v=`${o},${q}`;(fits(sc.iv,o,q)?ins:outs).push(`<option value="${v}">${lab}</option>`);});
+  return `<optgroup label="Nella scala (${sc.name.split(' (')[0]})">${ins.join('')}</optgroup><optgroup label="Fuori scala: tensione in più">${outs.join('')}</optgroup>`;
+}
 function addChord(){if(!ex||ex.list.length>=4)return;gen('chords',growList(ex.sk,ex.pr,ex.list,ex.list.length+1));}
 function removeChord(i){if(!ex||ex.list.length<=1)return;const l=ex.list.slice();l.splice(i,1);gen('chords',l);}
 function swapChord(i){if(!ex)return;const {prog,extra}=chordPool(ex.sk,ex.list);const cand=[...prog,...extra];if(!cand.length)return;
@@ -684,13 +697,37 @@ function miniChord(frets){
     else s+=`<circle cx="${x}" cy="${y0+(f-base+.5)*fh}" r="4.4" fill="${i===r0?'#d0562b':'#eadcc2'}"/>`;});
   return s+`<text x="38" y="81" font-size="8.5" fill="#e0a83e" text-anchor="middle" font-family="JetBrains Mono">${frets.map(f=>f===null?'x':f).join(' ')}</text></svg>`;
 }
+let viewPent=false;
+function rulesHTML(shp,sc){
+  if(viewPent)return `<div class="rule"><b>Pentatonica minore pura:</b> 1 · b3 · 4 · 5 · b7. È la forma da cui parti. Premi "Vedi con Homme" per vedere cosa cambia.</div>`;
+  const dg=iv=>sc.deg[sc.iv.indexOf(iv)];const adds=sc.iv.filter(i=>!PENT.includes(i));
+  const rm=PENT.filter(i=>!sc.iv.includes(i));
+  let h=adds.map(i=>{const src=Math.max(...PENT.filter(p=>p<i));const d=i-src,n=shp.cells.filter(c=>c.kind==='add'&&c.iv===i).length;
+    const gone=rm.includes(src);
+    return `<div class="rule"><span class="lg add">${dg(i)}</span> nasce dalla <b>${PDEG[src]}</b> della pentatonica: ${d} tast${d>1?'i':'o'} più su, sulla stessa corda${gone?` (e la ${PDEG[src]} non si suona più)`:' (la '+PDEG[src]+' resta)'}. <span class="meta">In questa posizione: ${n} volt${n===1?'a':'e'}.</span></div>`;}).join('');
+  rm.forEach(i=>{if(!adds.some(a=>Math.max(...PENT.filter(p=>p<a))===i))h+=`<div class="rule"><span class="lg rem">${PDEG[i]}</span> della pentatonica: non si suona.</div>`;});
+  return h+`<div class="rule meta">Le frecce verdi sul manico partono dalla nota della pentatonica e arrivano alla nota aggiunta.</div>`;
+}
+function srcOf(shape,c){// da quale nota della pentatonica nasce la nota aggiunta: stessa corda, 1-2 tasti sotto
+  const all=shape.cells.filter(x=>x.kind==='pent').concat(shape.ghost);
+  for(const d of [1,2])for(const x of all)if(x.s===c.s&&x.f===c.f-d)return x;return null;}
 function fretSVG(shape,sc,key){
-  const lo=shape.lo,hi=shape.hi,nf=hi-lo+1,W=340,H=112,x0=16,y0=8,fw=(W-x0-6)/nf,sh=17,r=Math.min(7.8,fw*.32);
+  const lo=shape.lo,hi=shape.hi,nf=hi-lo+1,W=340,H=118,x0=16,y0=14,fw=(W-x0-6)/nf,sh=17,r=Math.min(7.8,fw*.32);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
   for(let i=0;i<6;i++){const y=y0+(5-i)*sh;s+=`<line x1="${x0}" y1="${y}" x2="${W-6}" y2="${y}" stroke="#6b5c49" stroke-width="${1+(5-i)*.2}"/><text x="6" y="${y+3}" font-size="8" fill="#a8957a" text-anchor="middle">${SLAB[i]}</text>`;}
   for(let j=0;j<=nf;j++){const x=x0+j*fw;s+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+5*sh}" stroke="${lo+j===0?'#eadcc2':'#4a3e31'}" stroke-width="${lo+j===0?3:1}"/>`;}
   for(let j=0;j<nf;j++)s+=`<text x="${x0+(j+.5)*fw}" y="${H-4}" font-size="9" fill="#a8957a" text-anchor="middle">${lo+j}</text>`;
   const lab=iv=>sc.deg[sc.iv.indexOf(iv)]||PDEG[iv];
+  s+=`<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#5fa39a"/></marker></defs>`;
+  if(viewPent){
+    shape.cells.filter(c=>c.kind==='pent').concat(shape.ghost).forEach(c=>{const x=x0+(c.f-lo+.5)*fw,y=y0+(5-c.s)*sh,isR=c.iv===0,pc=c.m%12;
+      s+=`<g class="fd" data-pc="${pc}" id="fd-${c.s}-${c.f}"><circle class="ring" cx="${x}" cy="${y}" r="${r+2.6}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${isR?'#d0562b':'#eadcc2'}"/><text x="${x}" y="${y+2.8}" font-size="7.5" text-anchor="middle" font-family="JetBrains Mono" fill="#1a1410" font-weight="600">${showNames?nn(pc):PDEG[c.iv]}</text></g>`;});
+    return s+'</svg>';
+  }
+  // frecce: dalla nota della pentatonica alla nota che Homme aggiunge
+  shape.cells.filter(c=>c.kind==='add').forEach(c=>{const src=srcOf(shape,c);if(!src)return;
+    const xs=x0+(src.f-lo+.5)*fw,xd=x0+(c.f-lo+.5)*fw,y=y0+(5-c.s)*sh;
+    s+=`<path d="M${xs+r*.6},${y-r*.7} Q${(xs+xd)/2},${y-sh*.95} ${xd-r*.75},${y-r*.75}" fill="none" stroke="#5fa39a" stroke-width="1.4" marker-end="url(#ah)"/>`;});
   shape.ghost.forEach(c=>{const x=x0+(c.f-lo+.5)*fw,y=y0+(5-c.s)*sh;
     s+=`<g class="gh"><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#7a6a55" stroke-dasharray="2 2"/><text x="${x}" y="${y+2.8}" font-size="7.5" text-anchor="middle" fill="#7a6a55" text-decoration="line-through">${showNames?nn(c.m%12):PDEG[c.iv]}</text></g>`;});
   shape.cells.forEach(c=>{const x=x0+(c.f-lo+.5)*fw,y=y0+(5-c.s)*sh,isR=c.iv===0,pc=c.m%12;
@@ -739,17 +776,19 @@ function render(){
   const sc=SCALES[ex.sk],key=ex.key;
   $('exTitle').innerHTML=`<b>${ex.pr.n}</b> · ${sc.name} · ${nn(key)} · ${bpm} BPM`;
   const barsOf=i=>ex.map.map((m,b)=>m===i?b+1:0).filter(Boolean);
-  let h=ex.chords.map((c,i)=>`<div class="cc"><div class="cbar"><button class="cb sw" data-i="${i}" title="Cambia accordo">↻</button>${ex.chords.length>1?`<button class="cb rm" data-i="${i}" title="Togli">✕</button>`:''}</div><div class="nm">${c.name}<small>${c.rn} · batt. ${barsOf(i).join(',')}</small></div>${miniChord(c.v.frets)}</div>`).join('');
-  for(let k=ex.chords.length;k<4;k++)h+=`<button class="cc empty add">+<small>aggiungi accordo</small></button>`;
+  const opts=chordOptions(sc,key);
+  let h=ex.chords.map((c,i)=>`<div class="cc"><select class="cpick" data-i="${i}"><option value="">${c.name} — scegli…</option>${opts}<option value="rnd">🎲 a caso dalla scala</option></select><div class="cbar"><span class="cb dd">▾</span>${ex.chords.length>1?`<button class="cb rm" data-i="${i}" title="Togli">✕</button>`:''}</div><div class="nm">${c.name}<small>${c.rn} · batt. ${barsOf(i).join(',')}</small></div>${miniChord(c.v.frets)}</div>`).join('');
+  for(let k=ex.chords.length;k<4;k++)h+=`<div class="cc empty"><select class="cpick" data-i="${ex.chords.length}"><option value="">aggiungi…</option>${opts}<option value="rnd">🎲 a caso dalla scala</option></select>+<small>aggiungi accordo</small></div>`;
   $('chords').innerHTML=h;
-  $('chords').querySelectorAll('.sw').forEach(b=>b.onclick=()=>swapChord(+b.dataset.i));
+  $('chords').querySelectorAll('.cpick').forEach(sel=>sel.onchange=()=>{const v=sel.value,i=+sel.dataset.i;if(!v)return;
+    if(v==='rnd'){if(i>=ex.list.length)addChord();else swapChord(i);return;}
+    const [o,q]=v.split(',');const l=ex.list.slice();l[i]=[+o,q];gen('chords',l);});
   $('chords').querySelectorAll('.rm').forEach(b=>b.onclick=()=>removeChord(+b.dataset.i));
-  $('chords').querySelectorAll('.add').forEach(b=>b.onclick=addChord);
   $('fretSvg').innerHTML=fretSVG(ex.shape,sc,key);
   const shp=ex.shape,dg=iv=>sc.deg[sc.iv.indexOf(iv)];
-  $('fretInfo').innerHTML=`<b>${sc.name.split(' (')[0]}</b> in ${nn(key)} = <b>${shp.name}</b>`+
-    (shp.added.length?` <span class="lg add">+ ${shp.added.map(dg).join(' · ')}</span>`:'')+
-    (shp.removed.length?` <span class="lg rem">− ${shp.removed.map(i=>PDEG[i]).join(' · ')}</span>`:'');
+  $('fretInfo').innerHTML=`<b>${sc.name.split(' (')[0]}</b> in ${nn(key)} = <b>${shp.name}</b> <button id="pentBtn" class="mini">${viewPent?'Vedi con Homme':'Vedi solo pentatonica'}</button>`;
+  $('pentBtn').onclick=()=>{viewPent=!viewPent;render();};
+  $('fretRules').innerHTML=rulesHTML(shp,sc);
   $('fretCap').innerHTML=`anello giallo = note dell'accordo in corso`;
   $('tabCap').textContent=ex.lname;
   curBar=0;hotI=-1;drawTab();
@@ -815,16 +854,30 @@ function stopRec(){
 }
 function zc(raw,i){// sposta il taglio sul passaggio per lo zero più vicino: niente "clic"
   const R=200;for(let d=0;d<R;d++){for(const j of [i+d,i-d]){if(j>0&&j<raw.length&&raw[j-1]<=0&&raw[j]>0)return j;}}return Math.max(0,Math.min(raw.length,i));}
-function newTake(k,raw,sr){
-  let pk=0;for(let i=0;i<raw.length;i++)pk=Math.max(pk,Math.abs(raw[i]));
-  const W=Math.round(.02*sr),nw=Math.floor(raw.length/W),env=new Float32Array(nw);
+function findOnsets(raw,sr){
+  // inviluppo a finestre di 5 ms; un attacco è un salto netto di energia rispetto ai 50 ms precedenti
+  const W=Math.max(32,Math.round(.005*sr)),nw=Math.floor(raw.length/W),env=new Float32Array(nw);
   for(let w=0;w<nw;w++){let q=0;for(let i=w*W;i<(w+1)*W;i++)q+=raw[i]*raw[i];env[w]=Math.sqrt(q/W);}
   const sorted=Array.from(env).sort((x,y)=>x-y),floor=sorted[Math.floor(nw*.2)]||0,top=sorted[nw-1]||0;
-  const th=Math.max(top*.1,floor*4);let wa=0,wb=nw-1;
-  for(let w=0;w<nw;w++)if(env[w]>th){wa=w;break;}
-  for(let w=nw-1;w>=0;w--)if(env[w]>th){wb=w;break;}
-  let a=Math.max(0,(wa-1)*W),b=Math.min(raw.length,(wb+4)*W);
-  const tk={raw,sr,g:pk>.001?.89/pk:1,a:zc(raw,a),b:zc(raw,b)};
+  const th=Math.max(top*.08,floor*4),ons=[];let last=-1e9;
+  for(let w=10;w<nw;w++){let pre=0;for(let k=w-10;k<w;k++)pre+=env[k];pre/=10;
+    if(env[w]>th&&env[w]-pre>Math.max(pre*.45,th*.5)&&w-last>24){// 24 finestre = 120 ms: le corde di una stessa pennata contano come un attacco
+      let s0=w;while(s0>w-6&&s0>0&&env[s0-1]<env[s0]*.85&&env[s0-1]>floor*1.5)s0--;
+      ons.push(s0*W);last=w;}}
+  return {ons,env,W,th,floor};
+}
+function zcBack(raw,i){for(let j=i;j>Math.max(1,i-400);j--)if(raw[j-1]<=0&&raw[j]>0)return j;return i;}
+function newTake(k,raw,sr){
+  let pk=0;for(let i=0;i<raw.length;i++)pk=Math.max(pk,Math.abs(raw[i]));
+  const {ons,env,W,th}=findOnsets(raw,sr);let a,b,how;
+  // inizio: il primo attacco
+  a=ons.length?Math.max(0,ons[0]-Math.round(.004*sr)):0;
+  // fine: se dopo l'ultimo attacco smetti presto (l'"attacco finto" del giro successivo), il loop finisce subito prima di quello
+  const lastOn=ons.length>1?ons[ons.length-1]:null;
+  let tailEnd=raw.length;if(lastOn!=null){for(let w=Math.floor(lastOn/W)+1;w<env.length;w++){let ok=true;for(let q=w;q<Math.min(env.length,w+20);q++)if(env[q]>th){ok=false;break;}if(ok){tailEnd=w*W;break;}}}
+  if(lastOn!=null&&((tailEnd-lastOn)/sr<1.6||(raw.length-lastOn)/sr<3.5)&&(lastOn-a)/sr>.4){b=zcBack(raw,lastOn-Math.round(.003*sr));how='fine subito prima dell\'ultimo attacco';}
+  else{let wb=env.length-1;for(let w=env.length-1;w>=0;w--)if(env[w]>th){wb=w;break;}b=Math.min(raw.length,(wb+12)*W);b=zcBack(raw,b);how='fine sull\'ultima nota (nessun attacco finale breve trovato)';}
+  const tk={raw,sr,g:pk>.001?.89/pk:1,a:zc(raw,a),b,how};
   takes[k]=tk;bake(tk);edK=k;renderTracks();playLoop(k);
 }
 function bake(tk){
@@ -895,7 +948,7 @@ function renderEditors(){
     drawEd(k);
   }
 }
-function setCut(k,w,i,now){const tk=takes[k],min=Math.round(.15*tk.sr);
+function setCut(k,w,i,now){const tk=takes[k],min=Math.round(.15*tk.sr);tk.how='';
   if(w==='a')tk.a=Math.max(0,Math.min(i,tk.b-min));else tk.b=Math.min(tk.raw.length,Math.max(i,tk.a+min));
   drawEd(k);if(now)commit(k);}
 function commit(k){const tk=takes[k];tk.a=zc(tk.raw,tk.a);tk.b=zc(tk.raw,tk.b);bake(tk);drawEd(k);
@@ -911,11 +964,13 @@ function drawEd(k){
   for(let x=0;x<w;x++){let pk=0;const i0=x*st;for(let i=i0;i<i0+st&&i<N0;i+=2)pk=Math.max(pk,Math.abs(d[i]));const y=Math.min(1,pk*tk.g)*h*.42;
     g.fillStyle=i0>=tk.a&&i0<tk.b?'#d0562b':'#5a3a2a';g.fillRect(x,h/2+6-y,1,Math.max(1,y*2));}
   [[tk.a,'#5fa39a'],[tk.b,'#e0a83e']].forEach(([i,c])=>{const x=px(i);g.fillStyle=c;g.fillRect(x-2,0,4,h);g.beginPath();g.moveTo(x-14,h);g.lineTo(x+14,h);g.lineTo(x,h-20);g.fill();});
-  el.querySelector('.edinfo').textContent=`dura ${fmt((tk.b-tk.a)/tk.sr)} · da ${fmt(tk.a/tk.sr)}`;
+  el.querySelector('.edinfo').textContent=`dura ${fmt((tk.b-tk.a)/tk.sr)} · da ${fmt(tk.a/tk.sr)}${tk.how?' · '+tk.how:''}`;
 }
 /* ================= UI ================= */
 function setBpm(v){bpm=v;$('bpm').value=v;$('bpmv').textContent=v;updateTone();}
-Object.entries(SCALES).forEach(([k,s])=>{const o=document.createElement('option');o.value=k;o.textContent=s.name.split(' (')[0];$('scaleSel').appendChild(o);});
+Object.entries(SCALES).forEach(([k,s])=>{const o=document.createElement('option');o.value=k;o.textContent=s.name.split(' (')[0];$('scaleSel').appendChild(o);
+  const g=document.createElement('optgroup');g.label=s.name.split(' (')[0];s.progs.forEach((p,i)=>{const op=document.createElement('option');op.value=k+'|'+i;op.textContent=p.n+' · '+p.c.map(([o,q])=>roman(o,q)).join(' ');g.appendChild(op);});$('progSel').appendChild(g);});
+$('progSel').onchange=()=>gen('all');
 $('newAll').onclick=()=>gen('all');$('newSolo').onclick=()=>gen('solo');$('nChords').onchange=()=>{if(ex)gen('count');};$('posSel').onchange=()=>{if(ex)gen('lead');};$('leadSel').onchange=()=>{if(ex)gen('lead');};
 document.querySelectorAll('.tv button').forEach(b=>b.onclick=()=>{tabView=b.dataset.v;drawTab();});
 $('play').onclick=()=>{if(playing)stop();else{if(!loop)gen('all');if(!['tBass','tComp','tLead'].some(F))setMode(mode);start();}renderTracks();};
