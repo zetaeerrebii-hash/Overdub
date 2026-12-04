@@ -119,6 +119,8 @@ code{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ochre)}
 .rules{padding:2px 4px 4px}.rule{font-size:11.5px;line-height:1.45;margin-top:3px}
 button.mini{font-size:10.5px;padding:2px 7px;border-radius:6px;margin-left:4px;vertical-align:middle}
 .vpanel[hidden]{display:none}
+.lpbox{padding:6px;display:flex;flex-direction:column;gap:5px}.lphead{display:flex;align-items:center;gap:8px;font-size:12px}.lphead b{color:var(--rust);letter-spacing:.08em}
+.lphead .meta{flex:1}#lpPlay{width:44px;height:32px;font-size:15px}#lpPlay.on{background:var(--rust);color:#1a0d07}
 </style>
 </head>
 <body>
@@ -152,25 +154,31 @@ button.mini{font-size:10.5px;padding:2px 7px;border-radius:6px;margin-left:4px;v
       <label>Basso<input type="range" data-vol="bass" min="0" max="2" step=".01" value="1"></label>
       <label>Chit. accordi<input type="range" data-vol="gtr" min="0" max="2" step=".01" value="1"></label>
       <label>Chit. solo<input type="range" data-vol="lead" min="0" max="2" step=".01" value="1"></label>
+      <label>Rec basso<input type="range" id="vol-bass" min="0" max="1.5" step=".01" value=".9"></label>
       <label>Rec accordi<input type="range" id="vol-chords" min="0" max="1.5" step=".01" value=".9"></label>
-      <label>Rec solo<input type="range" id="vol-scale" min="0" max="1.5" step=".01" value=".9"></label>
+      <label>Rec solo 1<input type="range" id="vol-solo1" min="0" max="1.5" step=".01" value=".9"></label>
+      <label>Rec solo 2<input type="range" id="vol-solo2" min="0" max="1.5" step=".01" value=".9"></label>
     </div>
   </section>
 
   <section class="box" id="chords"><div class="meta" style="grid-column:1/-1;padding:18px;text-align:center">Gli accordi appaiono qui</div></section>
-  <section class="trk" id="trk-chords"></section>
-  <section class="box ed" id="ed-chords" hidden></section>
   <section class="box" id="fret"><div class="fhead"><label>Posizione<select id="posSel"><option value="r">Varia</option><option value="0">Pos. 1</option><option value="1">Pos. 2</option><option value="2">Pos. 3</option><option value="3">Pos. 4</option><option value="4">Pos. 5</option><option value="homme">Guitar Moves</option></select></label><label>Solo<select id="leadSel"><option value="phrase">Frasi</option><option value="tech">Tecnica</option></select></label><button id="nameBtn" class="act">Gradi</button><button id="newLead" class="act">🎲 Frase</button></div><div class="finfo" id="fretInfo"></div><div id="fretSvg"></div><div id="fretRules" class="rules"></div><div class="cap" id="fretCap">anello giallo = note dell'accordo in corso</div></section>
   <section class="box tabbox"><div class="tabhead"><div class="cap" id="tabCap">tablatura del solo</div><div class="tv"><button data-v="live" class="on">Live</button><button data-v="page">Pagina</button></div></div><div id="tab"></div></section>
-  <section class="trk" id="trk-scale"></section>
-  <section class="box ed" id="ed-scale" hidden></section>
+  <section class="box lpbox"><div class="lphead"><b>LOOPER 4 TRACCE</b><span class="meta" id="lpInfo"></span><button id="lpPlay" disabled>▶</button></div>
+    <div class="trk" id="trk-bass"></div><div class="box ed" id="ed-bass" hidden></div>
+    <div class="trk" id="trk-chords"></div><div class="box ed" id="ed-chords" hidden></div>
+    <div class="trk" id="trk-solo1"></div><div class="box ed" id="ed-solo1" hidden></div>
+    <div class="trk" id="trk-solo2"></div><div class="box ed" id="ed-solo2" hidden></div>
+  </section>
 
   <details open><summary>Scala, accordi e ritmo</summary><div id="info"><p class="meta">Genera un esercizio con 🎲 Tutto.</p></div></details>
 
   <details id="settings"><summary>Registrazione e mix</summary>
     <div class="set">
       <div class="row"><button id="micBtn">🎙 Microfono</button><div class="meter"><i id="meterBar"></i></div></div>
-      <div class="note" id="micMsg">Il registratore è libero, come un looper a pedale: premi ● e suona il giro; alla fine fai partire il primo colpo del giro successivo e fermati subito, poi premi ■. Il loop viene tagliato dal primo attacco fino a subito prima di quel colpo finale. Il silenzio iniziale e finale viene tagliato da solo e il pezzo parte subito in loop, da solo, senza la base. Tocca la forma d'onda per scegliere inizio e fine. ▶ lo riascolta, il Play in alto torna alla base. Registra in cuffia.</div>
+      <div class="note" id="micMsg">Looper a 4 tracce. La prima che registri fa da guida: suona il giro, alla fine fai partire il primo colpo del giro successivo, fermati e premi ■. Il loop va dal primo attacco a subito prima di quel colpo. Le altre tracce si registrano mentre il loop gira (premi ● quando vuoi, ■ quando hai finito, anche dopo 2 o più giri) e restano agganciate al giro. Registra in cuffia.</div>
+      <label>Sincronia sovraincisioni (latenza) <b id="latv">120</b> ms<input type="range" id="lat" min="0" max="400" value="120"></label>
+      <div class="note">Se le tracce registrate sopra il loop arrivano in ritardo, alza questo valore; se arrivano in anticipo, abbassalo. Vale per le prossime registrazioni; per quelle già fatte usa "Sincronia" nel loro editor.</div>
     </div>
   </details>
 
@@ -812,26 +820,28 @@ function gridHTML(p){
   return `<div class="grid">${[...p].map((c,i)=>`<div class="gc ${i%4===0?'beat':''} ${'DBc'.includes(c)?'acc':''}"><small>${lab[i]}</small>${sym[c]}</div>`).join('')}</div><div class="note">↓ giù · ↑ su · pm palm mute · x stoppato · B solo basso · — lascia suonare · · pausa</div>`;
 }
 
-/* ================= STUDIO: looper libero ================= */
-// La registrazione non è agganciata al tempo: registri finché vuoi, scegli inizio e fine a piacere, e il pezzo gira da solo.
-const takes={chords:null,scale:null};
-const cfg={chords:{vol:.9},scale:{vol:.9}};
-let rec=null,edK=null,recTimer=null;const mic={ok:false,stream:null};
-const looping={};
+/* ================= STUDIO: looper a 4 tracce ================= */
+// La prima traccia registrata decide la lunghezza del loop (taglio dal primo attacco a subito prima dell'attacco finto).
+// Le altre si registrano mentre il loop gira e restano agganciate a lui, anche se durano 2, 3… giri.
+const TR=['bass','chords','solo1','solo2'],TNAME={bass:'BASSO',chords:'ACCORDI',solo1:'SOLO 1',solo2:'SOLO 2'};
+const takes={},cfg={};TR.forEach(k=>{takes[k]=null;cfg[k]={vol:.9,mute:false};});
+let rec=null,edK=null,recTimer=null,masterK=null;const mic={ok:false,stream:null,lat:.12};
 const locked=()=>false;function syncTakes(){}
-const TNAME={chords:'REC ACCORDI',scale:'REC SOLO'};
+const LP={on:false,T:0,c:0,timer:null,srcs:[],hist:[]};
+const BUF=4096;
 async function enableMic(){
   initAudio();ctx.resume&&ctx.resume();if(mic.ok)return true;
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nogum');
     mic.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     try{await ctx.resume();}catch(e){}
-    const src=ctx.createMediaStreamSource(mic.stream);const pr=ctx.createScriptProcessor(4096,1,1);const z=gain(0);
+    const src=ctx.createMediaStreamSource(mic.stream);const pr=ctx.createScriptProcessor(BUF,1,1);const z=gain(0);
     src.connect(pr);pr.connect(z);z.connect(ctx.destination);
     pr.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);
       let pk=0;for(let i=0;i<d.length;i+=4)pk=Math.max(pk,Math.abs(d[i]));$('meterBar').style.width=Math.min(100,pk*110)+'%';$('meterBar').classList.toggle('hot',pk>.97);
-      if(rec)rec.chunks.push(new Float32Array(d));};
+      if(rec){if(rec.firstT==null)rec.firstT=(e.playbackTime||ctx.currentTime)-2*BUF/ctx.sampleRate;rec.chunks.push(new Float32Array(d));}};
     mic.proc=pr;mic.ok=true;$('micBtn').classList.add('on');
+    if(!mic.set){mic.lat=Math.min(.3,(ctx.baseLatency||.01)+(ctx.outputLatency||.04)+.03);$('lat').value=Math.round(mic.lat*1000);$('latv').textContent=$('lat').value;}
     $('micMsg').innerHTML='Microfono attivo. Se la barra diventa rossa il segnale satura: allontana il telefono dall\'ampli o abbassa il volume.';
     return true;
   }catch(e){
@@ -839,106 +849,155 @@ async function enableMic(){
     $('settings').open=true;return false;}
 }
 function fmt(sec){return sec.toFixed(2).replace('.',',')+' s';}
+const Mlen=()=>{const m=takes[masterK];return m?(m.b-m.a)/m.sr:0;};
+
+/* ---- orologio del looper: ogni giro viene programmato in anticipo, così cambiare la lunghezza vale dal giro dopo senza ripartire ---- */
+function lpStart(){
+  if(!masterK)return;initAudio();ctx.resume&&ctx.resume();if(playing)stop();
+  lpHalt();LP.on=true;LP.c=0;LP.T=ctx.currentTime+.08;LP.hist=[];lpTick();LP.timer=setInterval(lpTick,25);
+  $('lpPlay').textContent='■';$('lpPlay').classList.add('on');requestAnimationFrame(loopAnim);
+}
+function lpHalt(){LP.on=false;clearInterval(LP.timer);LP.srcs.forEach(s=>{try{s.stop();}catch(e){}});LP.srcs=[];}
+function stopLoops(){lpHalt();const b=$('lpPlay');if(b){b.textContent='▶';b.classList.remove('on');}}
+function lpTick(){
+  while(LP.T<ctx.currentTime+.25){const M=Mlen();if(M<=0.05)break;
+    scheduleCycle(LP.c,LP.T,M);LP.hist.push({c:LP.c,T:LP.T,M});if(LP.hist.length>64)LP.hist.shift();LP.T+=M;LP.c++;}
+}
+function playSeg(buf,T,off,dur,vol,fade){
+  const s=ctx.createBufferSource();s.buffer=buf;const g=gain(0);s.connect(g);g.connect(N.takes);
+  const f=fade?Math.min(.003,dur/4):0;g.gain.setValueAtTime(f?0:vol,T);if(f){g.gain.linearRampToValueAtTime(vol,T+f);g.gain.setValueAtTime(vol,T+dur-f);g.gain.linearRampToValueAtTime(0,T+dur);}
+  s.start(T,Math.max(0,off),dur);LP.srcs.push(s);s.onended=()=>{LP.srcs=LP.srcs.filter(x=>x!==s);};
+}
+function scheduleCycle(c,T,M){
+  for(const k of TR){const tk=takes[k];if(!tk||cfg[k].mute||(rec&&rec.track===k))continue;const v=cfg[k].vol;
+    if(k===masterK){playSeg(tk.full,T,tk.a/tk.sr,M,v,true);continue;}
+    const L=tk.buf.duration;let off=(((c%tk.k)*tk.Mref-tk.shift)%L+L)%L;const d1=Math.min(M,L-off);
+    playSeg(tk.buf,T,off,d1,v,false);if(d1<M-.001)playSeg(tk.buf,T+d1,0,Math.min(M-d1,L),v,false);}
+}
+function cycleAt(t){for(let i=LP.hist.length-1;i>=0;i--){const h=LP.hist[i];if(t>=h.T)return h;}return LP.hist[0]||null;}
+function loopAnim(){
+  if(!LP.on)return;const h=cycleAt(ctx.currentTime);
+  if(h)for(const k of TR){const tk=takes[k],el=document.querySelector('#trk-'+k+' .ph');if(!tk||!el)continue;
+    const p=ctx.currentTime-h.T;let f;if(k===masterK)f=p/h.M;else f=((h.c%tk.k)*tk.Mref+p)/tk.buf.duration;
+    el.style.display='';el.style.left=(Math.min(1,f%1)*100)+'%';
+    const e2=document.querySelector('#ed-'+k+' .edph');if(e2&&k===masterK){const D=tk.raw.length/tk.sr;e2.style.left=((tk.a/tk.sr+p)/D*100)+'%';}}
+  requestAnimationFrame(loopAnim);
+}
+
+/* ---- registrazione ---- */
 async function recordTrack(k){
   if(rec){if(rec.track===k)stopRec();return;}
   if(!(await enableMic()))return;
-  stopLoops();rec={track:k,chunks:[],t0:ctx.currentTime};
-  clearInterval(recTimer);recTimer=setInterval(()=>{const el=document.querySelector('#trk-'+k+' .lbl');if(el&&rec)el.textContent=`● REC ${fmt(ctx.currentTime-rec.t0)} · premi ■ per fermare`;},200);
+  if(masterK&&masterK!==k&&!LP.on)lpStart();// sovraincisione: il loop deve girare
+  if(!masterK||masterK===k){stopLoops();}
+  rec={track:k,chunks:[],t0:ctx.currentTime,firstT:null};
+  clearInterval(recTimer);recTimer=setInterval(()=>{const el=document.querySelector('#trk-'+k+' .lbl');if(el&&rec)el.textContent=`● REC ${fmt(ctx.currentTime-rec.t0)} · ■ per fermare`;},200);
   renderTracks();
 }
 function stopRec(){
   const r=rec;rec=null;clearInterval(recTimer);
   let n=0;r.chunks.forEach(c=>n+=c.length);const raw=new Float32Array(n);let o=0;r.chunks.forEach(c=>{raw.set(c,o);o+=c.length;});
   if(n<ctx.sampleRate*.3){renderTracks();return;}
-  newTake(r.track,raw,ctx.sampleRate);
+  newTake(r.track,raw,ctx.sampleRate,r.firstT);
 }
-function zc(raw,i){// sposta il taglio sul passaggio per lo zero più vicino: niente "clic"
-  const R=200;for(let d=0;d<R;d++){for(const j of [i+d,i-d]){if(j>0&&j<raw.length&&raw[j-1]<=0&&raw[j]>0)return j;}}return Math.max(0,Math.min(raw.length,i));}
 function findOnsets(raw,sr){
-  // inviluppo a finestre di 5 ms; un attacco è un salto netto di energia rispetto ai 50 ms precedenti
   const W=Math.max(32,Math.round(.005*sr)),nw=Math.floor(raw.length/W),env=new Float32Array(nw);
   for(let w=0;w<nw;w++){let q=0;for(let i=w*W;i<(w+1)*W;i++)q+=raw[i]*raw[i];env[w]=Math.sqrt(q/W);}
   const sorted=Array.from(env).sort((x,y)=>x-y),floor=sorted[Math.floor(nw*.2)]||0,top=sorted[nw-1]||0;
   const th=Math.max(top*.08,floor*4),ons=[];let last=-1e9;
   for(let w=10;w<nw;w++){let pre=0;for(let k=w-10;k<w;k++)pre+=env[k];pre/=10;
-    if(env[w]>th&&env[w]-pre>Math.max(pre*.45,th*.5)&&w-last>24){// 24 finestre = 120 ms: le corde di una stessa pennata contano come un attacco
+    if(env[w]>th&&env[w]-pre>Math.max(pre*.45,th*.5)&&w-last>24){
       let s0=w;while(s0>w-6&&s0>0&&env[s0-1]<env[s0]*.85&&env[s0-1]>floor*1.5)s0--;
       ons.push(s0*W);last=w;}}
   return {ons,env,W,th,floor};
 }
+function zc(raw,i){for(let d=0;d<200;d++){for(const j of [i+d,i-d]){if(j>0&&j<raw.length&&raw[j-1]<=0&&raw[j]>0)return j;}}return Math.max(0,Math.min(raw.length,i));}
 function zcBack(raw,i){for(let j=i;j>Math.max(1,i-400);j--)if(raw[j-1]<=0&&raw[j]>0)return j;return i;}
-function newTake(k,raw,sr){
-  let pk=0;for(let i=0;i<raw.length;i++)pk=Math.max(pk,Math.abs(raw[i]));
+function autoCut(raw,sr){
   const {ons,env,W,th}=findOnsets(raw,sr);let a,b,how;
-  // inizio: il primo attacco
   a=ons.length?Math.max(0,ons[0]-Math.round(.004*sr)):0;
-  // fine: se dopo l'ultimo attacco smetti presto (l'"attacco finto" del giro successivo), il loop finisce subito prima di quello
   const lastOn=ons.length>1?ons[ons.length-1]:null;
   let tailEnd=raw.length;if(lastOn!=null){for(let w=Math.floor(lastOn/W)+1;w<env.length;w++){let ok=true;for(let q=w;q<Math.min(env.length,w+20);q++)if(env[q]>th){ok=false;break;}if(ok){tailEnd=w*W;break;}}}
   if(lastOn!=null&&((tailEnd-lastOn)/sr<1.6||(raw.length-lastOn)/sr<3.5)&&(lastOn-a)/sr>.4){b=zcBack(raw,lastOn-Math.round(.003*sr));how='fine subito prima dell\'ultimo attacco';}
-  else{let wb=env.length-1;for(let w=env.length-1;w>=0;w--)if(env[w]>th){wb=w;break;}b=Math.min(raw.length,(wb+12)*W);b=zcBack(raw,b);how='fine sull\'ultima nota (nessun attacco finale breve trovato)';}
-  const tk={raw,sr,g:pk>.001?.89/pk:1,a:zc(raw,a),b,how};
-  takes[k]=tk;bake(tk);edK=k;renderTracks();playLoop(k);
+  else{let wb=env.length-1;for(let w=env.length-1;w>=0;w--)if(env[w]>th){wb=w;break;}b=zcBack(raw,Math.min(raw.length,(wb+12)*W));how='fine sull\'ultima nota (nessun attacco finale breve trovato)';}
+  return {a:zc(raw,a),b,how};
 }
-function bake(tk){
-  const n=Math.max(64,tk.b-tk.a),buf=ctx.createBuffer(1,n,tk.sr),d=buf.getChannelData(0);
-  for(let i=0;i<n;i++)d[i]=(tk.raw[tk.a+i]||0)*tk.g;
-  const f=Math.min(Math.round(.008*tk.sr),n>>3);// dissolvenza di 8 ms ai due capi
-  for(let i=0;i<f;i++){const w=Math.sin(i/f*Math.PI/2)**2;d[i]*=w;d[n-1-i]*=w;}
-  tk.buf=buf;
-}
-function stopLoops(){for(const k in looping){try{looping[k].src.stop();}catch(e){}delete looping[k];}document.querySelectorAll('.trk .pb').forEach(b=>b.textContent='▶');}
-function playLoop(k){
-  initAudio();ctx.resume&&ctx.resume();const tk=takes[k];if(!tk)return;
-  if(playing)stop();stopLoops();
-  const s=ctx.createBufferSource();s.buffer=tk.buf;s.loop=true;const g=gain(cfg[k].vol);s.connect(g);g.connect(N.takes);
-  s.start();looping[k]={src:s,g,t0:ctx.currentTime};renderTracks();requestAnimationFrame(loopAnim);
-}
-function loopAnim(){
-  let any=false;
-  for(const k in looping){any=true;const tk=takes[k],L=looping[k];if(!tk)continue;const dur=tk.buf.duration,ph=((ctx.currentTime-L.t0)%dur)/dur;
-    const el=document.querySelector('#trk-'+k+' .ph');if(el)el.style.left=ph*100+'%';
-    const e2=document.querySelector('#ed-'+k+' .edph');if(e2){const D=tk.raw.length/tk.sr;e2.style.left=((tk.a/tk.sr+ph*dur)/D*100)+'%';}}
-  if(any)requestAnimationFrame(loopAnim);
+function newTake(k,raw,sr,firstT){
+  let pk=0;for(let i=0;i<raw.length;i++)pk=Math.max(pk,Math.abs(raw[i]));const g=pk>.001?.89/pk:1;
+  const {a,b,how}=autoCut(raw,sr);
+  if(!masterK||masterK===k){
+    // traccia guida: decide la lunghezza del loop
+    const full=ctx.createBuffer(1,raw.length,sr),d=full.getChannelData(0);for(let i=0;i<raw.length;i++)d[i]=raw[i]*g;
+    takes[k]={raw,sr,g,a,b,how,full};masterK=k;edK=k;renderTracks();lpStart();return;
+  }
+  // sovraincisione: lunga 1, 2, 3… giri, agganciata al giro della traccia guida
+  const M=Mlen(),srM=Math.round(M*sr),span=(b-a)/sr,kk=Math.max(1,Math.round(span/M)),Lk=kk*srM;
+  let posA=0;
+  if(firstT!=null){const tA=firstT+a/sr-mic.lat;const h=cycleAt(tA);if(h)posA=Math.round((((h.c%kk)*M+(tA-h.T))%(kk*M))*sr);}
+  const buf=ctx.createBuffer(1,Lk,sr),out=buf.getChannelData(0);
+  for(let j=0;j<Lk;j++){const src=a+j;out[(posA+j)%Lk]=src<raw.length?raw[src]*g:0;}
+  const f=Math.round(.006*sr);for(let i=0;i<f;i++){const w=i/f;out[(posA+i)%Lk]*=w;out[(posA-1-i+Lk)%Lk]*=w;}// giunta morbida
+  takes[k]={buf,k:kk,Mref:M,shift:0,sr,how:`${kk} gir${kk>1?'i':'o'} del loop guida`};edK=k;renderTracks();
 }
 async function importTrack(k,file){
   initAudio();const ab=await file.arrayBuffer();let buf;
   try{buf=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});}catch(e){return;}
   const ch=buf.numberOfChannels,L=Math.min(buf.length,buf.sampleRate*120),mono=new Float32Array(L);
   for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<L;i++)mono[i]+=d[i]/ch;}
-  newTake(k,mono,buf.sampleRate);
+  if(masterK&&masterK!==k&&buf.sampleRate!==ctx.sampleRate){// porta il file alla frequenza del looper
+    const r=buf.sampleRate/ctx.sampleRate,n=Math.floor(L/r),o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=mono[Math.floor(i*r)];newTake(k,o,ctx.sampleRate,null);}
+  else newTake(k,mono,buf.sampleRate,null);
 }
-function drawWave(cv,tk){const w=cv.width=(cv.clientWidth||300)*2,h=cv.height=64;const g=cv.getContext('2d');g.clearRect(0,0,w,h);
-  if(!tk)return;const d=tk.buf.getChannelData(0),st=Math.max(1,Math.floor(d.length/w));g.fillStyle='#d0562b';
-  for(let x=0;x<w;x++){let pk=0;for(let i=x*st;i<(x+1)*st&&i<d.length;i+=4)pk=Math.max(pk,Math.abs(d[i]));const y=pk*h*.46;g.fillRect(x,h/2-y,1,Math.max(1,y*2));}}
+function delTake(k){
+  takes[k]=null;if(edK===k)edK=null;
+  if(k===masterK){masterK=null;stopLoops();
+    const nk=TR.find(x=>takes[x]);if(nk){const t=takes[nk],d=t.buf.getChannelData(0);
+      const full=ctx.createBuffer(1,d.length,t.sr);full.getChannelData(0).set(d);takes[nk]={raw:Float32Array.from(d),sr:t.sr,g:1,a:0,b:d.length,how:'diventata traccia guida',full};masterK=nk;}}
+  renderTracks();
+}
+function drawWave(cv,tk,k){const w=cv.width=(cv.clientWidth||300)*2,h=cv.height=56;const g=cv.getContext('2d');g.clearRect(0,0,w,h);
+  if(!tk)return;let d,a=0,n,gg=1;if(k===masterK){d=tk.raw;a=tk.a;n=tk.b-tk.a;gg=tk.g;}else{d=tk.buf.getChannelData(0);n=d.length;}
+  const st=Math.max(1,Math.floor(n/w));g.fillStyle=k===masterK?'#d0562b':'#5fa39a';
+  for(let x=0;x<w;x++){let pk=0;for(let i=a+x*st;i<a+(x+1)*st&&i<a+n;i+=4)pk=Math.max(pk,Math.abs(d[i]));const y=Math.min(1,pk*gg)*h*.46;g.fillRect(x,h/2-y,1,Math.max(1,y*2));}
+  if(k!==masterK&&tk.k>1){g.fillStyle='#e0a83e';for(let i=1;i<tk.k;i++)g.fillRect(Math.round(w*i/tk.k),0,2,h);}}
+function lblOf(k){const tk=takes[k];if(rec&&rec.track===k)return '● REC · ■ per fermare';
+  if(!tk)return masterK?`${TNAME[k]} · ● per sovraincidere`:`${TNAME[k]} · ● registra la traccia guida`;
+  return k===masterK?`${TNAME[k]} · guida · ${fmt((tk.b-tk.a)/tk.sr)} · ✎`:`${TNAME[k]} · ${tk.k} gir${tk.k>1?'i':'o'} · ✎`;}
 function renderTracks(){
-  for(const k of ['chords','scale']){const tk=takes[k],el=$('trk-'+k),isRec=rec&&rec.track===k,isPlay=!!looping[k];
-    const lbl=isRec?`● REC · premi ■ per fermare`:tk?`${TNAME[k]} · ${fmt(tk.buf.duration)} · ✎ tocca per tagliare`:`${TNAME[k]} · premi ● per registrare`;
+  for(const k of TR){const tk=takes[k],el=$('trk-'+k),isRec=rec&&rec.track===k;if(!el)continue;
     el.innerHTML=`<button class="rb ${isRec?'on':''}" title="Registra / ferma">${isRec?'■':'●'}</button>
-      <div class="wv"><canvas></canvas><span class="lbl">${lbl}</span><i class="ph" style="display:${isPlay?'':'none'}"></i></div>
-      <button class="pb ${isPlay?'on2':''}" ${tk?'':'disabled'} title="Ascolta in loop">${isPlay?'■':'▶'}</button>
+      <div class="wv"><canvas></canvas><span class="lbl">${lblOf(k)}</span><i class="ph" style="display:none"></i></div>
+      <button class="mb ${cfg[k].mute?'on2':''}" ${tk?'':'disabled'} title="Muto">M</button>
       <label class="ib" title="Importa un file audio">⤓<input type="file" accept="audio/*,video/*" hidden></label>
       <button class="db" ${tk?'':'disabled'} title="Cancella">✕</button>`;
-    drawWave(el.querySelector('canvas'),tk);
+    drawWave(el.querySelector('canvas'),tk,k);
     if(tk)el.querySelector('.wv').onclick=()=>{edK=edK===k?null:k;renderEditors();};
     el.querySelector('.rb').onclick=()=>recordTrack(k);
     el.querySelector('input').onchange=e=>e.target.files[0]&&importTrack(k,e.target.files[0]);
-    el.querySelector('.pb').onclick=()=>{if(looping[k]){stopLoops();renderTracks();}else playLoop(k);};
-    el.querySelector('.db').onclick=()=>{if(looping[k])stopLoops();takes[k]=null;if(edK===k)edK=null;renderTracks();};
+    el.querySelector('.mb').onclick=()=>{cfg[k].mute=!cfg[k].mute;renderTracks();};
+    el.querySelector('.db').onclick=()=>delTake(k);
   }
+  const m=takes[masterK];
+  $('lpInfo').textContent=m?`giro guida ${fmt((m.b-m.a)/m.sr)} (${TNAME[masterK]})`:'la prima traccia che registri fa da guida';
+  $('lpPlay').disabled=!m;
   renderEditors();
 }
-/* ---- editor: inizio e fine liberi, al millisecondo ---- */
+/* ---- editor ---- */
 function renderEditors(){
-  for(const k of ['chords','scale']){const el=$('ed-'+k),tk=takes[k];
+  for(const k of TR){const el=$('ed-'+k),tk=takes[k];if(!el)continue;
     if(edK!==k||!tk){el.hidden=true;el.innerHTML='';continue;}
-    el.hidden=false;
-    el.innerHTML=`<div class="edbar"><b>Taglio ${k==='chords'?'accordi':'solo'}</b><span class="edinfo"></span><button class="edx">Fatto</button></div>
+    el.hidden=false;const isM=k===masterK;
+    el.innerHTML=isM?`<div class="edbar"><b>Taglio ${TNAME[k]} (guida)</b><span class="edinfo"></span><button class="edx">Fatto</button></div>
       <div class="edwrap"><canvas class="edc"></canvas><i class="edph"></i></div>
       <div class="edrow"><span>Inizio</span><button data-a="a,-100">«</button><button data-a="a,-10">‹</button><button data-a="a,10">›</button><button data-a="a,100">»</button>
       <span class="sp"></span><span>Fine</span><button data-a="b,-100">«</button><button data-a="b,-10">‹</button><button data-a="b,10">›</button><button data-a="b,100">»</button></div>
-      <div class="note">Trascina le maniglie (verde inizio, gialla fine) oppure usa le frecce: ‹ › spostano di 10 ms, « » di 100 ms. Il taglio cade sempre su un passaggio per lo zero, con una breve dissolvenza, così il loop non fa clic.</div>`;
+      <div class="note">Le modifiche valgono dal giro successivo: il loop non riparte. ‹ › spostano di 10 ms, « » di 100 ms.${TR.some(x=>x!==k&&takes[x])?' Le altre tracce restano agganciate all\'inizio del giro.':''}</div>`
+    :`<div class="edbar"><b>${TNAME[k]}</b><span class="edinfo"></span><button class="edx">Fatto</button></div>
+      <div class="edwrap"><canvas class="edc"></canvas></div>
+      <div class="edrow"><span>Sincronia</span><button data-s="-50">«</button><button data-s="-5">‹</button><span class="sp" style="text-align:center" id="shv-${k}">${Math.round(tk.shift*1000)} ms</span><button data-s="5">›</button><button data-s="50">»</button></div>
+      <div class="note">Questa traccia segue il giro della traccia guida (${tk.k} gir${tk.k>1?'i':'o'}). Se suona in anticipo o in ritardo, spostala qui; vale dal giro successivo.</div>`;
     el.querySelector('.edx').onclick=()=>{edK=null;renderEditors();};
+    if(!isM){el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{tk.shift+= +b.dataset.s/1000;$('shv-'+k).textContent=Math.round(tk.shift*1000)+' ms';drawEd(k);});drawEd(k);continue;}
     el.querySelectorAll('.edrow button').forEach(b=>b.onclick=()=>{const [w,ms]=b.dataset.a.split(',');setCut(k,w,tk[w]+Math.round(+ms/1000*tk.sr),true);});
     const cv=el.querySelector('.edc');let drag=null;
     const iAt=e=>{const r=cv.getBoundingClientRect();return Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*tk.raw.length);};
@@ -951,13 +1010,18 @@ function renderEditors(){
 function setCut(k,w,i,now){const tk=takes[k],min=Math.round(.15*tk.sr);tk.how='';
   if(w==='a')tk.a=Math.max(0,Math.min(i,tk.b-min));else tk.b=Math.min(tk.raw.length,Math.max(i,tk.a+min));
   drawEd(k);if(now)commit(k);}
-function commit(k){const tk=takes[k];tk.a=zc(tk.raw,tk.a);tk.b=zc(tk.raw,tk.b);bake(tk);drawEd(k);
-  const el=$('trk-'+k);drawWave(el.querySelector('canvas'),tk);const l=el.querySelector('.lbl');if(l&&!rec)l.textContent=`${TNAME[k]} · ${fmt(tk.buf.duration)} · ✎ tocca per tagliare`;
-  if(looping[k])playLoop(k);}
+function commit(k){const tk=takes[k];tk.a=zc(tk.raw,tk.a);tk.b=zc(tk.raw,tk.b);drawEd(k);
+  const el=$('trk-'+k);drawWave(el.querySelector('canvas'),tk,k);el.querySelector('.lbl').textContent=lblOf(k);
+  $('lpInfo').textContent=`giro guida ${fmt((tk.b-tk.a)/tk.sr)} (${TNAME[k]})`;}
 function drawEd(k){
   const el=$('ed-'+k),tk=takes[k];if(!el||!tk)return;const cv=el.querySelector('.edc');
-  const w=cv.width=(cv.clientWidth||320)*2,h=cv.height=150,g=cv.getContext('2d'),N0=tk.raw.length,px=i=>i/N0*w;
-  g.fillStyle='#0e0c0a';g.fillRect(0,0,w,h);g.fillStyle='#2a1d14';g.fillRect(px(tk.a),0,px(tk.b)-px(tk.a),h);
+  const w=cv.width=(cv.clientWidth||320)*2,h=cv.height=150,g=cv.getContext('2d');g.fillStyle='#0e0c0a';g.fillRect(0,0,w,h);
+  if(k!==masterK){const d=tk.buf.getChannelData(0),N0=d.length,st=Math.max(1,Math.floor(N0/w));g.fillStyle='#5fa39a';
+    for(let x=0;x<w;x++){let pk=0;for(let i=x*st;i<(x+1)*st&&i<N0;i+=2)pk=Math.max(pk,Math.abs(d[i]));const y=Math.min(1,pk)*h*.42;g.fillRect(x,h/2-y,1,Math.max(1,y*2));}
+    g.fillStyle='#e0a83e';for(let i=0;i<=tk.k;i++)g.fillRect(Math.min(w-2,Math.round(w*i/tk.k)),0,2,h);
+    el.querySelector('.edinfo').textContent=`${tk.k} gir${tk.k>1?'i':'o'} · sincronia ${Math.round(tk.shift*1000)} ms`;return;}
+  const N0=tk.raw.length,px=i=>i/N0*w;
+  g.fillStyle='#2a1d14';g.fillRect(px(tk.a),0,px(tk.b)-px(tk.a),h);
   const D=N0/tk.sr;g.fillStyle='#3a3027';g.font='18px JetBrains Mono, monospace';
   for(let t=1;t<D;t++){g.fillRect(Math.round(px(t*tk.sr)),0,1,10);if(D<40||t%5===0)g.fillText(t+'s',px(t*tk.sr)+3,22);}
   const d=tk.raw,st=Math.max(1,Math.floor(N0/w));
@@ -966,6 +1030,7 @@ function drawEd(k){
   [[tk.a,'#5fa39a'],[tk.b,'#e0a83e']].forEach(([i,c])=>{const x=px(i);g.fillStyle=c;g.fillRect(x-2,0,4,h);g.beginPath();g.moveTo(x-14,h);g.lineTo(x+14,h);g.lineTo(x,h-20);g.fill();});
   el.querySelector('.edinfo').textContent=`dura ${fmt((tk.b-tk.a)/tk.sr)} · da ${fmt(tk.a/tk.sr)}${tk.how?' · '+tk.how:''}`;
 }
+
 /* ================= UI ================= */
 function setBpm(v){bpm=v;$('bpm').value=v;$('bpmv').textContent=v;updateTone();}
 Object.entries(SCALES).forEach(([k,s])=>{const o=document.createElement('option');o.value=k;o.textContent=s.name.split(' (')[0];$('scaleSel').appendChild(o);
@@ -979,7 +1044,9 @@ $('swing').oninput=e=>{swing=+e.target.value/100;$('swv').textContent=e.target.v
 document.querySelectorAll('.tg').forEach(b=>b.onclick=()=>{b.classList.toggle('on');if(b.id==='fuzz')updateTone();});
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 $('micBtn').onclick=enableMic;
-['chords','scale'].forEach(k=>{$('vol-'+k).oninput=e=>{cfg[k].vol=+e.target.value;if(looping[k])looping[k].g.gain.value=cfg[k].vol;};});
+TR.forEach(k=>{$('vol-'+k).oninput=e=>{cfg[k].vol=+e.target.value;};});
+$('lpPlay').onclick=()=>{if(LP.on)stopLoops();else lpStart();};
+$('lat').oninput=e=>{mic.lat=+e.target.value/1000;mic.set=true;$('latv').textContent=e.target.value;};
 renderTracks();
 
 /* nomi/gradi */
