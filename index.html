@@ -146,6 +146,13 @@ label.chk{flex-direction:row!important;align-items:center;gap:6px!important;font
 .pch{font-size:14px;margin:6px 0;font-weight:600}.pch .meta{font-weight:400}
 .popen{font-size:12px;padding:5px 10px}
 .cc .nm.long{font-size:12px}
+.moods{display:flex;flex-wrap:wrap;gap:4px}.moods button{font-size:12px;padding:5px 9px;border-radius:99px;color:var(--muted)}
+.moods button.on{background:#5fa39a;color:#0d1a18;border-color:#5fa39a;font-weight:600}
+.g4{display:flex;gap:8px;align-items:center}.g4 .seg{flex:1}.g4 .seg button{padding:6px 4px;font-size:12.5px}.g4 .seg small{opacity:.7;font-size:9.5px}
+.moodnow{font-size:11.5px}.moodnow b{color:#5fa39a}
+.csel{display:flex;gap:2px;margin-top:2px}.csel select{flex:1;min-width:0;font-size:10px;padding:3px 1px;border-radius:5px}
+.cc .cpick{position:static;opacity:1;inset:auto;width:auto;height:auto;z-index:auto}
+.chordrow{grid-template-columns:repeat(4,minmax(0,1fr))!important}.cc{min-width:0;overflow:hidden}.csel select{width:100%}
 </style>
 </head>
 <body>
@@ -160,12 +167,17 @@ label.chk{flex-direction:row!important;align-items:center;gap:6px!important;font
       <div class="glab">Accordi<div class="seg" id="nSeg"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4" class="on">4</button></div></div>
       <label class="chk"><input type="checkbox" id="barre"> Solo barrè</label>
     </div>
+    <div class="glab">Mood <span class="meta" style="text-transform:none;letter-spacing:0">(puoi sceglierne più di uno)</span></div>
+    <div class="moods" id="moodChips"><button data-m="happy">Happy</button><button data-m="sinister" class="on">Sinister</button><button data-m="suspicious">Suspicious</button><button data-m="anxious">Anxious</button><button data-m="pensive">Pensive</button><button data-m="melancholic">Melancholic</button><button data-m="dreamy">Dreamy</button><button data-m="triumphant">Triumphant</button><button data-m="swagger">Swagger</button><button data-m="hypnotic">Hypnotic</button></div>
+    <div class="g4"><div class="seg" id="cxSeg"><button data-c="sp" class="on">Semplice <small>M · m · 7</small></button><button data-c="cx">Complesso <small>tutti</small></button></div>
+      <label class="chk"><input type="checkbox" id="songMode"> Canzone intera</label></div>
     <div class="g2">
       <button class="act big" id="newAll">🎲 Nuovo giro</button>
       <button id="play">▶</button>
       <button class="act" id="saveBtn">💾 Salva parte</button>
     </div>
     <div id="chords" class="chordrow"><div class="meta" style="grid-column:1/-1;padding:18px;text-align:center">Premi 🎲 Nuovo giro</div></div>
+    <div class="meta moodnow">Mood: <b id="moodNow"></b></div>
     <div class="g3"><label>Scala per questi accordi<select id="scaleFit"></select></label><span class="meta" id="scaleNote"></span></div>
     <div class="p3">
       <button class="tg" id="tBass">Basso</button>
@@ -194,7 +206,7 @@ label.chk{flex-direction:row!important;align-items:center;gap:6px!important;font
   </section>
 
   <section class="box" id="fret">
-    <div class="seg vseg" id="viewSeg"><button data-v="pent">Pentatonica</button><button data-v="both" class="on">Penta + Homme</button><button data-v="homme">Solo Homme</button></div>
+    <div class="seg vseg" id="viewSeg"><button data-v="pent">Pentatonica</button><button data-v="both" class="on" id="vbBoth">Penta + Homme</button><button data-v="homme" id="vbFull">Solo Homme</button></div>
     <div class="fhead"><span class="finfo" id="fretTitle"></span><select id="posSel"><option value="r">Pos. varia</option><option value="0">Pos. 1</option><option value="1">Pos. 2</option><option value="2">Pos. 3</option><option value="3">Pos. 4</option><option value="4">Pos. 5</option></select><button id="nameBtn" class="act">Gradi</button><button id="newLead" class="act">🎲 Frase</button></div>
     <div id="fretSvg"></div><div id="fretRules" class="rules"></div><div class="cap" id="fretCap"></div>
   </section>
@@ -223,6 +235,7 @@ label.chk{flex-direction:row!important;align-items:center;gap:6px!important;font
 <div id="pageSong" hidden>
   <section class="box">
     <div class="g2"><button class="act big" id="songPlay">▶ Suona la canzone</button><button class="act" id="songCopy">📋 Copia testo</button></div>
+    <div class="g2" style="margin-top:6px"><select id="songAdd" style="flex:1"></select></div>
     <div class="meta" id="songNow" style="margin-top:6px;min-height:16px"></div>
     <textarea id="songText" hidden rows="6" style="width:100%;margin-top:6px;background:#0e0c0a;color:var(--sand);border:1px solid var(--line);border-radius:8px"></textarea>
   </section>
@@ -241,7 +254,7 @@ const Q={
   m7:{iv:[0,3,7,10],s:'m7',r:'7'}, '5':{iv:[0,7,12],s:'5',r:'5'}, '7#9':{iv:[0,4,7,10,15],s:'7#9',r:'7#9'},
   '7b9':{iv:[0,4,7,10,13],s:'7b9',r:'7b9'}, dim7:{iv:[0,3,6,9],s:'°7',r:'°7'}, m7b5:{iv:[0,3,6,10],s:'m7b5',r:'ø7'},
   '6':{iv:[0,4,7,9],s:'6',r:'6'}, m6:{iv:[0,3,7,9],s:'m6',r:'6'}, sus2:{iv:[0,2,7],s:'sus2',r:'sus2'},
-  sus4:{iv:[0,5,7],s:'sus4',r:'sus4'}, aug:{iv:[0,4,8],s:'+',r:'+'}
+  sus4:{iv:[0,5,7],s:'sus4',r:'sus4'}, aug:{iv:[0,4,8],s:'+',r:'+'}, maj7:{iv:[0,4,7,11],s:'maj7',r:'maj7'}
 };
 const MINORISH=['min','m7','m6','m7b5','dim7'];
 const SHAPES={
@@ -251,7 +264,8 @@ const SHAPES={
   '7#9':{A:[null,0,-1,0,1,null]}, '7b9':{A:[null,0,-1,0,-1,null]},
   dim7:{A:[null,0,1,-1,1,null]}, m7b5:{A:[null,0,1,0,1,null]},
   '6':{A:[null,0,2,2,2,2]}, m6:{A:[null,0,-2,-1,-2,0]},
-  sus2:{A:[null,0,2,2,0,0]}, sus4:{A:[null,0,2,2,3,0]}, aug:{A:[null,0,-1,-2,-2,null]}
+  sus2:{A:[null,0,2,2,0,0]}, sus4:{A:[null,0,2,2,3,0]}, aug:{A:[null,0,-1,-2,-2,null]},
+  maj7:{E:[0,null,1,1,0,null],A:[null,0,2,1,2,0]}
 };
 const ROMAN=['I','bII','II','bIII','III','IV','#IV','V','bVI','VI','bVII','VII'];
 function roman(off,q){let r=ROMAN[off];if(MINORISH.includes(q))r=r.replace(/[IV]+/,x=>x.toLowerCase());return r+Q[q].r;}
@@ -300,7 +314,14 @@ const SCALES={
       {n:'Deserto',c:[[0,'7'],[1,'maj'],[5,'min'],[0,'7b9']],src:false,why:'Il ivm e il 7b9 tengono la b6 e la b2 sempre in vista.'},
       {n:'Power frigio',c:[[0,'5'],[1,'5'],[10,'5'],[1,'5']],src:false,why:'Solo power chord: il mistero lo creano gli intervalli tra le radici.'},
       {n:'Aumentato',c:[[0,'maj'],[0,'aug'],[5,'min'],[0,'7b9']],src:false,why:'La quinta aumentata spinge verso il ivm come una porta che cigola.'}
-    ]}
+    ]},
+  dorian:{name:'Dorica',alias:'1 2 b3 4 5 6 b7 · minore con la 6 maggiore',src:false,w:0,iv:[0,2,3,5,7,9,10],deg:['1','2','b3','4','5','6','b7'],tip:'La <b>6</b> maggiore è la nota che fa "pensieroso": cercala sugli accordi di IV.',progs:[]},
+  aeolian:{name:'Minore naturale',alias:'1 2 b3 4 5 b6 b7 · eolia',src:false,w:0,iv:[0,2,3,5,7,8,10],deg:['1','2','b3','4','5','b6','b7'],tip:'La <b>b6</b> scende sulla 5: è il gesto malinconico per eccellenza.',progs:[]},
+  phrygian:{name:'Frigia',alias:'1 b2 b3 4 5 b6 b7',src:false,w:0,iv:[0,1,3,5,7,8,10],deg:['1','b2','b3','4','5','b6','b7'],tip:'La <b>b2</b> sopra la tonica dà l\'ombra scura: risolvila sempre sulla 1.',progs:[]},
+  harmmin:{name:'Minore armonica',alias:'1 2 b3 4 5 b6 7 · la 7 sensibile',src:false,w:0,iv:[0,2,3,5,7,8,11],deg:['1','2','b3','4','5','b6','7'],tip:'Il salto <b>b6 → 7</b> (un tono e mezzo) è il suono più teso della scala.',progs:[]},
+  mixo:{name:'Misolidia',alias:'1 2 3 4 5 6 b7 · maggiore con la b7',src:false,w:0,iv:[0,2,4,5,7,9,10],deg:['1','2','3','4','5','6','b7'],tip:'La <b>b7</b> su un accordo maggiore è il colore rock: suonala sopra I7 e bVII.',progs:[]},
+  ionian:{name:'Maggiore',alias:'1 2 3 4 5 6 7 · ionia',src:false,w:0,iv:[0,2,4,5,7,9,11],deg:['1','2','3','4','5','6','7'],tip:'Arriva sulla <b>3</b> e sulla <b>6</b>: sono le note più luminose.',progs:[]},
+  lydian:{name:'Lidia',alias:'1 2 3 #4 5 6 7 · maggiore con la #4',src:false,w:0,iv:[0,2,4,6,7,9,11],deg:['1','2','3','#4','5','6','7'],tip:'La <b>#4</b> fa sognare: lasciala suonare sull\'accordo di II maggiore.',progs:[]}
 };
 
 const RHYTHMS=[
@@ -553,7 +574,7 @@ function anim(){
 /* ================= GENERAZIONE ================= */
 const BARMAP={1:[0,0,0,0],2:[0,0,1,1],3:[0,0,1,2],4:[0,1,2,3]};
 let tabView='live';
-const QUALS=['maj','min','7','m7','5','6','m6','sus2','sus4','7#9','7b9','dim7','m7b5','aug'];
+const QUALS=['maj','min','7','m7','maj7','5','6','m6','sus2','sus4','7#9','7b9','dim7','m7b5','aug'];
 // motivi ritmici di una battuta (inizio, durata in sedicesimi): pause, anticipi, note lunghe
 const MOTIFS=[
   [[0,2],[2,2],[4,4],[10,2],[12,4]],
@@ -590,7 +611,8 @@ function growList(sk,pr,list,nC){
 }
 
 /* --- forme: le 5 posizioni della pentatonica minore, "modificate" con le note della scala --- */
-const PENT=[0,3,5,7,10],PDEG={0:'1',3:'b3',5:'4',7:'5',10:'b7'};
+let PENT=[0,3,5,7,10];const PDEG={0:'1',2:'2',3:'b3',4:'3',5:'4',7:'5',9:'6',10:'b7'};
+const basePent=iv=>iv.includes(3)?[0,3,5,7,10]:[0,2,4,7,9];const pentName=()=>PENT.includes(3)?'minore':'maggiore';
 function buildShape(key,iv,type){
   const set=iv.map(i=>(key+i)%12),pset=PENT.map(i=>(key+i)%12);
   let base=[];// note della pentatonica nella posizione
@@ -614,7 +636,7 @@ function buildShape(key,iv,type){
   const pitches=[...new Set(cells.map(c=>c.m))].sort((a,b)=>a-b);
   const added=[...new Set(cells.filter(c=>c.kind==='add').map(c=>c.iv))].sort((a,b)=>a-b);
   const removed=PENT.filter(i=>!iv.includes(i));
-  const name=type==='homme'?`Posizione Guitar Moves`:`Posizione ${+type+1} della pentatonica minore`;
+  const name=type==='homme'?`Posizione Guitar Moves`:`Posizione ${+type+1} della pentatonica ${pentName()}`;
   return {type,name,lo,hi,cells,ghost,pitches,added,removed,has:(s,f)=>cells.some(c=>c.s===s&&c.f===f)};
 }
 function pickShape(key,iv){
@@ -708,7 +730,7 @@ function gridHTML(p){
 
 /* ================= GIRO: generazione semplice ================= */
 const BARRE_Q=['maj','min','7','m7'];
-const TO_BARRE={'7#9':'7','7b9':'7','5':'maj','6':'maj','m6':'min',sus2:'maj',sus4:'maj',dim7:'m7',m7b5:'m7',aug:'maj'};
+const TO_BARRE={'7#9':'7','7b9':'7','5':'maj','6':'maj','m6':'min',sus2:'maj',sus4:'maj',dim7:'m7',m7b5:'m7',aug:'maj',maj7:'maj'};
 const isBarre=()=>$('barre').checked;
 const allowedQ=()=>isBarre()?BARRE_Q:QUALS;
 const nSel=()=>+(document.querySelector('#nSeg .on')||{dataset:{n:4}}).dataset.n;
@@ -728,7 +750,11 @@ function makeList(sk,n,base){const l=(base||[]).slice(0,n);if(!l.length)l.push(f
   while(l.length<n){const c=nextChord(sk,l,l[l.length-1][0]);if(!c)break;l.push(c);}return l;}
 function uniqList(c){const o=[];c.forEach(x=>{if(!o.some(y=>same(x,y)))o.push(x);});return o;}
 // la scala più pertinente per l'insieme degli accordi
-function scaleFor(list,cur){const cs=compatScales(0,list);if(cs.includes('homme'))return 'homme';if(cur&&cs.includes(cur))return cur;return cs[0]||cur||'homme';}
+const SC_ORDER=['homme','blues','minor6','hw','phrdom','dorian','aeolian','mixo','ionian','phrygian','harmmin','lydian'];
+function coverage(k,list){let n=0,t=0;list.forEach(([o,q])=>Q[q].iv.forEach(i=>{t++;if(SCALES[k].iv.includes((o+i)%12))n++;}));return n/(t||1);}
+function rankScales(list){return Object.keys(SCALES).sort((a,b)=>(coverage(b,list)-coverage(a,list))||(SC_ORDER.indexOf(a)-SC_ORDER.indexOf(b)));}
+function scaleFor(list,cur){const cs=compatScales(0,list);if(cs.includes('homme'))return 'homme';if(cur&&cs.includes(cur))return cur;
+  if(cs.length)return cs.sort((a,b)=>SC_ORDER.indexOf(a)-SC_ORDER.indexOf(b))[0];return rankScales(list)[0];}
 function barreVoicing(pc,q){
   const sh=SHAPES[q]||SHAPES.maj;const opts=[];
   ['E','A'].forEach(k=>{if(!sh[k])return;const spc=k==='E'?4:9;let r=((pc-spc)%12+12)%12;if(r<1)r+=12;opts.push({k,r});});
@@ -749,22 +775,23 @@ function backingInto(L,b0,chords,map,cp,br,bars){
 function gen(kind,arg){
   let key,sk,list,cp,br,shape=null;const n=nSel();
   if(kind==='all'||!ex){
-    const fs=$('scaleSel').value;sk=fs==='r'?wpick(SCALES):fs;key=getKey();list=makeList(sk,n);
+    key=getKey();list=moodList(n,moodSel());sk=scaleFor(list);
     cp=pick(COMPS);br=pick(BASSR);if(!locked())setBpm(cp.p.startsWith('P')?86+rnd(40):72+rnd(48));
   }else{
     ({key,sk,cp,br}=ex);list=ex.list;
     if(kind==='chords')list=arg;
-    if(kind==='count')list=makeList(sk,n,ex.list);
+    if(kind==='count')list=resizeList(ex.list,n,ex.moods||moodSel());
     if(kind==='key')key=arg;
     if(kind==='scale')sk=arg;
     if(kind==='barre')list=uniqList(list.map(([o,q])=>[o,isBarre()&&!BARRE_Q.includes(q)?TO_BARRE[q]:q]));
     if(kind==='preset'){const [psk,pi]=arg.split('|');const p=SCALES[psk].progs[+pi];sk=psk;
       list=uniqList(p.c.map(([o,q])=>[o,isBarre()&&!BARRE_Q.includes(q)?TO_BARRE[q]:q])).slice(0,4);}
     if(kind==='load'){const P=arg;key=P.key;sk=P.sk;list=P.list;cp=P.cp;br=P.br;if(!locked())setBpm(P.bpm);}
+    if(kind==='cx')list=uniqList(list.map(([o,q])=>[o,mapQ(q)||q]));
   }
   if(kind!=='scale')sk=scaleFor(list,sk);
   setSeg(list.length);
-  const sc=SCALES[sk];
+  const sc=SCALES[sk];PENT=basePent(sc.iv);
   const keepShape=ex&&ex.sk===sk&&ex.key===key&&['chords','count','phrase','barre','load'].includes(kind)&&kind!=='load';
   shape=keepShape?ex.shape:pickShape(key,sc.iv);
   const chords=list.map(([o,q],i)=>{const pc=(key+o)%12;let v=null;
@@ -776,20 +803,22 @@ function gen(kind,arg){
   const bars=chords.length===1?4:(Math.random()<.4?8:4);
   const timed=genPhrase(shape,chords,map,bars);timed.forEach((x,i)=>x.i=i);
   const last=timed[timed.length-1];const len=64*Math.max(1,Math.ceil((last.st+last.du)/64));
-  ex={key,sk,list,chords,map,cp,br,shape,timed,bars:len/16,lname:`Frase di ${len/16} battute su ${chords.length} accord${chords.length>1?'i':'o'}`,tag:key+'|'+list.map(c=>c[0]+c[1]).join(',')};
+  ex={moods:kind==='load'&&arg.moods?arg.moods:(kind==='all'||!ex?moodSel():(ex.moods||moodSel())),partId:kind==='load'?arg.id:(ex&&kind!=='all'?ex.partId:null),key,sk,list,chords,map,cp,br,shape,timed,bars:len/16,lname:`Frase di ${len/16} battute su ${chords.length} accord${chords.length>1?'i':'o'}`,tag:key+'|'+list.map(c=>c[0]+c[1]).join(',')};
   const L=newLoop(len);backingInto(L,0,chords,map,cp,br,len/16);
   timed.forEach(x=>{const o={slideFrom:x.slideFrom!=null?x.slideFrom+12:null,vib:x.du>=3&&!x.bend,bend:x.bend};const vel=(x.acc?1:.72+Math.random()*.12)*(x.leg?.75:1);
     L.at[x.st%len].push(t=>{F('tLead')&&leadNote(t+hj()*.6,x.n.m+12,vel,x.du*stepDur()*.95,o);uiAt(t,()=>hlNote(x));});});
   ex.L=L;const was=playing&&loop&&!loop.song;loop=L;render();if(was)start();
 }
 function setSeg(n){document.querySelectorAll('#nSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));}
-function randChord(i){const l=ex.list.slice();const c=nextChord(ex.sk,l.filter((_,j)=>j!==i),i>0?l[i-1][0]:null,l[i]);if(!c)return;l[i]=c;gen('chords',l);}
-function addChord(){if(!ex||ex.list.length>=4)return;gen('chords',makeList(ex.sk,ex.list.length+1,ex.list));}
+function randChord(i){const l=ex.list.slice();const c=moodOne(i,l,ex.moods||moodSel());if(!c)return;l[i]=c;gen('chords',l);}
+function addChord(){if(!ex||ex.list.length>=4)return;gen('chords',resizeList(ex.list,ex.list.length+1,ex.moods||moodSel()));}
 function removeChord(i){if(!ex||ex.list.length<=1)return;const l=ex.list.slice();l.splice(i,1);gen('chords',l);}
-function chordOptions(sc,key){
-  const ins=[],outs=[];
-  for(let o=0;o<12;o++)allowedQ().forEach(q=>{const lab=`${nn(key+o)}${Q[q].s} · ${roman(o,q)}`,v=`${o},${q}`;(fits(sc.iv,o,q)?ins:outs).push(`<option value="${v}">${lab}</option>`);});
-  return `<optgroup label="Nella scala">${ins.join('')}</optgroup><optgroup label="Fuori scala">${outs.join('')}</optgroup>`;
+function chordOptions(sc,key,group){
+  const qs=group==='base'?(isBarre()?BARRE_Q:SIMPLE_Q):QUALS.filter(q=>!SIMPLE_Q.includes(q)&&(!isBarre()||BARRE_Q.includes(q)));
+  const {pool}=moodPool(ex.moods||moodSel());const inMood=(o,q)=>pool.some(x=>x[0]===o&&x[1]===q);
+  const m=[],ins=[],outs=[];
+  for(let o=0;o<12;o++)qs.forEach(q=>{const lab=`${nn(key+o)}${Q[q].s} · ${roman(o,q)}`,v=`${o},${q}`,op=`<option value="${v}">${lab}</option>`;(inMood(o,q)?m:fits(sc.iv,o,q)?ins:outs).push(op);});
+  return (m.length?`<optgroup label="Nel mood">${m.join('')}</optgroup>`:'')+`<optgroup label="Nella scala">${ins.join('')}</optgroup><optgroup label="Altri">${outs.join('')}</optgroup>`;
 }
 let curBar=0;
 function onBar(bar){
@@ -848,9 +877,9 @@ function fretSVG(shape,sc,key){
 function legendHTML(shp,sc,key){
   const dg=iv=>sc.deg[sc.iv.indexOf(iv)];const adds=sc.iv.filter(i=>!PENT.includes(i)),rm=PENT.filter(i=>!sc.iv.includes(i));
   const pentDot='<i class="lgd pen"></i>',homDot='<i class="lgd hom"></i>',tonic='<i class="lgd ton"></i>';
-  if(fView==='pent')return `<div class="rule">${pentDot} <b>Pentatonica minore di ${nn(key)}</b>, ${shp.name.replace(' della pentatonica minore','')}: 1 · b3 · 4 · 5 · b7. ${tonic} = tonica (${nn(key)}).</div>`;
+  if(fView==='pent')return `<div class="rule">${pentDot} <b>Pentatonica ${pentName()} di ${nn(key)}</b>, ${shp.name.replace(/ della pentatonica \w+/,'')}: ${PENT.map(i=>PDEG[i]).join(' · ')}. ${tonic} = tonica (${nn(key)}).</div>`;
   if(fView==='homme')return `<div class="rule">${homDot} <b>${sc.name.split(' (')[0]}</b> completa in questa posizione: ${sc.deg.join(' · ')}. ${tonic} = tonica (${nn(key)}).</div>`;
-  let h=`<div class="rule">${pentDot} pentatonica minore &nbsp; ${homDot} note di Homme &nbsp; ${tonic} tonica &nbsp; <i class="lgd gh"></i> tolta</div>`;
+  let h=`<div class="rule">${pentDot} pentatonica ${pentName()} &nbsp; ${homDot} note ${ex.sk==='homme'?'di Homme':'aggiunte'} &nbsp; ${tonic} tonica &nbsp; <i class="lgd gh"></i> tolta</div>`;
   h+=adds.map(i=>{const src=Math.max(...PENT.filter(p=>p<i));const d=i-src,n=shp.cells.filter(c=>c.kind==='add'&&c.iv===i).length;
     return `<div class="rule"><span class="lg add">${dg(i)}</span> = ${PDEG[src]} della pentatonica + ${d} tast${d>1?'i':'o'}${rm.includes(src)?` (la ${PDEG[src]} sparisce)`:''} · <span class="meta">${n}× qui</span></div>`;}).join('');
   return h;
@@ -864,8 +893,8 @@ function hlNote(x){
 function render(){
   const sc=SCALES[ex.sk],key=ex.key;
   $('exTitle').innerHTML=`<b>${ex.chords.map(c=>c.name).join(' – ')}</b> · ${bpm} BPM`;
-  const barsOf=i=>ex.map.map((m,b)=>m===i?b+1:0).filter(Boolean);const opts=chordOptions(sc,key);
-  let h=ex.chords.map((c,i)=>`<div class="cc"><select class="cpick" data-i="${i}"><option value="">${c.name} — scegli…</option>${opts}</select><div class="cbar"><button class="cb rd" data-i="${i}" title="Cambia solo questo accordo">🎲</button>${ex.chords.length>1?`<button class="cb rm" data-i="${i}" title="Togli">✕</button>`:''}</div><div class="nm${c.name.length>4?' long':''}">${c.name}<small>${c.rn} · batt. ${barsOf(i).join(',')}</small></div>${miniChord(c.v)}</div>`).join('');
+  const barsOf=i=>ex.map.map((m,b)=>m===i?b+1:0).filter(Boolean);const optB=chordOptions(sc,key,'base'),optX=isBarre()?'':chordOptions(sc,key,'other');
+  let h=ex.chords.map((c,i)=>`<div class="cc"><div class="cbar"><button class="cb rd" data-i="${i}" title="Cambia solo questo accordo">🎲</button>${ex.chords.length>1?`<button class="cb rm" data-i="${i}" title="Togli">✕</button>`:''}</div><div class="nm${c.name.length>4?' long':''}">${c.name}<small>${c.rn} · batt. ${barsOf(i).join(',')}</small></div>${miniChord(c.v)}<div class="csel"><select class="cpick" data-i="${i}"><option value="">base</option>${optB}</select>${optX?`<select class="cpick" data-i="${i}"><option value="">altri</option>${optX}</select>`:''}</div></div>`).join('');
   for(let k=ex.chords.length;k<4;k++)h+=`<div class="cc empty"><button class="addb">+<small>aggiungi</small></button></div>`;
   $('chords').innerHTML=h;
   $('chords').querySelectorAll('.cpick').forEach(sel=>sel.onchange=()=>{const v=sel.value,i=+sel.dataset.i;if(!v)return;const [o,q]=v.split(',');const l=ex.list.slice();l[i]=[+o,q];gen('chords',l);});
@@ -873,11 +902,14 @@ function render(){
   $('chords').querySelectorAll('.rm').forEach(b=>b.onclick=()=>removeChord(+b.dataset.i));
   $('chords').querySelectorAll('.addb').forEach(b=>b.onclick=addChord);
   // scale pertinenti agli accordi
-  const cs=compatScales(0,ex.list);
-  $('scaleFit').innerHTML=(cs.length?cs:[ex.sk]).map(k=>`<option value="${k}" ${k===ex.sk?'selected':''}>${SCALES[k].name.split(' (')[0]}${SCALES[k].src?'':' (affine)'}</option>`).join('');
-  $('scaleNote').textContent=cs.length>1?`${cs.length} scale contengono tutte le note di questi accordi`:cs.length?'l\'unica scala che contiene tutte le note di questi accordi':'nessuna scala contiene tutte le note: uso la più vicina';
+  const cs0=compatScales(0,ex.list).sort((a,b)=>SC_ORDER.indexOf(a)-SC_ORDER.indexOf(b)),cs=cs0.length?cs0:rankScales(ex.list).slice(0,4);
+  $('scaleFit').innerHTML=cs.map(k=>`<option value="${k}" ${k===ex.sk?'selected':''}>${SCALES[k].name.split(' (')[0]}${SCALES[k].src?'':' (affine)'}</option>`).join('');
+  $('scaleNote').textContent=!cs0.length?'nessuna scala contiene tutte le note: ecco le più vicine':cs.length>1?`${cs.length} scale contengono tutte le note di questi accordi`:cs.length?'l\'unica scala che contiene tutte le note di questi accordi':'nessuna scala contiene tutte le note: uso la più vicina';
   $('fretTitle').innerHTML=`<b>${ex.shape.name}</b> · ${nn(key)}`;
   document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===fView));
+  const isH=ex.sk==='homme';$('vbBoth').textContent=isH?'Penta + Homme':'Penta + aggiunte';$('vbFull').textContent=isH?'Solo Homme':'Scala intera';
+  $('moodNow').textContent=(ex.moods||[]).map(m=>MOODS[m].n).join(' + ');
+  const sb=$('saveBtn');const P=song.find(p=>p.id===ex.partId);sb.textContent=P?'💾 Aggiorna '+P.name:'💾 Salva parte';
   $('fretSvg').innerHTML=fretSVG(ex.shape,sc,key);
   $('fretRules').innerHTML=legendHTML(ex.shape,sc,key);
   $('fretCap').innerHTML=`anello giallo = note dell'accordo in corso`;
@@ -896,20 +928,23 @@ const SONG_KEY='hommelab.song.v1',PART_NAMES=['Intro','Strofa','Pre-ritornello',
 let song=[];try{song=JSON.parse(localStorage.getItem(SONG_KEY))||[];}catch(e){song=[];}
 function saveSong(){try{localStorage.setItem(SONG_KEY,JSON.stringify(song));}catch(e){}$('songN').textContent=song.length;}
 function savePart(){
-  if(!ex)return;const name=PART_NAMES[Math.min(song.length,PART_NAMES.length-1)];
-  song.push({id:Date.now(),name,key:ex.key,sk:ex.sk,list:ex.list,frets:ex.chords.map(c=>c.v.frets),bpm,cp:ex.cp,br:ex.br,reps:2});
+  if(!ex)return;const P=song.find(p=>p.id===ex.partId);
+  if(P){Object.assign(P,{key:ex.key,sk:ex.sk,list:ex.list,frets:ex.chords.map(c=>c.v.frets),bpm,cp:ex.cp,br:ex.br,moods:ex.moods});saveSong();const b=$('saveBtn');b.textContent='✓ aggiornata';setTimeout(()=>render(),1500);return;}
+  const name=PART_NAMES[Math.min(song.length,PART_NAMES.length-1)];const id=Date.now()+'_'+rnd(1e6);ex.partId=id;
+  song.push({id,name,key:ex.key,sk:ex.sk,list:ex.list,frets:ex.chords.map(c=>c.v.frets),bpm,cp:ex.cp,br:ex.br,reps:2,moods:ex.moods});
   saveSong();const b=$('saveBtn');b.textContent='✓ salvata come '+name;setTimeout(()=>b.textContent='💾 Salva parte',1800);
 }
 const partChords=P=>P.list.map(([o,q])=>nn(P.key+o)+Q[q].s);
 let delArm=null;
 function renderSong(){
   $('songN').textContent=song.length;
+  $('songAdd').innerHTML=`<option value="">+ Aggiungi parte…</option>`+Object.entries(ROLES).map(([r,nm])=>`<option value="${r}">${nm}</option>`).join('');
   if(!song.length){$('songList').innerHTML='<div class="empty">Nessuna parte. Nell\'esercizio premi 💾 Salva parte: la trovi qui.</div>';return;}
   $('songList').innerHTML=song.map((P,i)=>`<div class="part" data-i="${i}">
     <div class="prow"><select class="pname">${PART_NAMES.map(n=>`<option ${n===P.name?'selected':''}>${n}</option>`).join('')}</select>
       <span class="preps"><button data-a="r-">−</button><b>×${P.reps}</b><button data-a="r+">+</button></span>
-      <button data-a="up" ${i?'':'disabled'}>↑</button><button data-a="dn" ${i<song.length-1?'':'disabled'}>↓</button><button data-a="del">${delArm===i?'Sicuro?':'✕'}</button></div>
-    <div class="pch">${partChords(P).join(' – ')} <span class="meta">· ${nn(P.key)} · ${SCALES[P.sk].name.split(' (')[0]} · ${P.bpm} BPM</span></div>
+      <button data-a="rnd" title="Rigenera gli accordi di questa parte">🎲</button><button data-a="up" ${i?'':'disabled'}>↑</button><button data-a="dn" ${i<song.length-1?'':'disabled'}>↓</button><button data-a="del">${delArm===i?'Sicuro?':'✕'}</button></div>
+    <div class="pch">${partChords(P).join(' – ')} <span class="meta">· ${nn(P.key)} · ${SCALES[P.sk].name.split(' (')[0]} · ${P.bpm} BPM${P.moods?' · '+P.moods.map(m=>MOODS[m]?MOODS[m].n:m).join('+'):''}</span></div>
     <button class="popen" data-a="open">Apri nell'esercizio</button></div>`).join('');
   document.querySelectorAll('.part').forEach(el=>{const i=+el.dataset.i,P=song[i];
     el.querySelector('.pname').onchange=e=>{P.name=e.target.value;saveSong();};
@@ -918,6 +953,9 @@ function renderSong(){
       if(a==='up'){[song[i-1],song[i]]=[song[i],song[i-1]];}if(a==='dn'){[song[i+1],song[i]]=[song[i],song[i+1]];}
       if(a==='del'){if(delArm===i){song.splice(i,1);delArm=null;}else{delArm=i;setTimeout(()=>{if(delArm===i){delArm=null;renderSong();}},3000);}}
       if(a==='open'){showPage('ex');gen('load',P);return;}
+      if(a==='rnd'){const role=P.role||({Intro:'intro',Strofa:'verse',Ritornello:'chorus',Bridge:'bridge',Outro:'outro'}[P.name]||'verse');const mo=P.moods||moodSel();
+        const L=roleList(role==='intro'?'verse':role,P.list.length,mo,{tonic:P.list[0][0]===0?P.list[0]:[0,'min']});
+        P.list=L;P.sk=scaleFor(L);P.frets=L.map(([o,q])=>voiceOf((P.key+o)%12,q).frets);}
       saveSong();renderSong();});});
 }
 function playSong(){
@@ -1148,12 +1186,123 @@ function drawEd(k){
   el.querySelector('.edinfo').textContent=`dura ${fmt((tk.b-tk.a)/tk.sr)} · da ${fmt(tk.a/tk.sr)}${tk.how?' · '+tk.how:''}`;
 }
 
+/* ================= MOOD: generazione degli accordi per atmosfera ================= */
+// Ogni mood ha: tonica maggiore/minore/dominante, accordi tipici (grado, qualità, peso),
+// accordi "complessi" in più e le cadenze che riportano alla tonica.
+const SIMPLE_Q=['maj','min','7','m7'];
+const MOODS={
+  happy:{n:'Happy',t:'maj',d:'maggiore, I–IV–V–vi',
+    pool:[[0,'maj',3],[5,'maj',3],[7,'maj',3],[9,'min',3],[2,'min',2],[4,'min',1],[7,'7',2],[2,'m7',1],[9,'m7',1]],
+    cx:[[0,'maj7',2],[5,'maj7',2],[7,'sus4',1.5],[0,'6',1.2],[0,'sus2',1.2],[5,'6',1]],cad:[[7,'maj'],[7,'7'],[5,'maj']]},
+  sinister:{n:'Sinister',t:'min',d:'minore con bII e tritono',
+    pool:[[0,'min',3],[1,'maj',3],[8,'maj',2.5],[5,'min',2],[6,'maj',1.5],[7,'7',2],[7,'min',1],[3,'maj',1]],
+    cx:[[0,'m6',1.5],[11,'dim7',2],[6,'dim7',1.5],[3,'aug',1.5],[2,'m7b5',2],[7,'7b9',2.5],[1,'maj7',1]],cad:[[1,'maj'],[7,'7'],[8,'maj']]},
+  suspicious:{n:'Suspicious',t:'any',d:'maggiore/minore ambiguo, mediante cromatiche',
+    pool:[[0,'7',2],[0,'min',2],[3,'maj',2],[4,'maj',1.5],[8,'maj',2],[6,'maj',1.2],[1,'maj',1.5],[9,'maj',1],[10,'7',1]],
+    cx:[[0,'7#9',3],[0,'m6',1.5],[3,'dim7',1.5],[8,'aug',1.2],[6,'7',1.2],[1,'7',1]],cad:[[1,'maj'],[8,'maj'],[3,'maj'],[6,'maj']]},
+  anxious:{n:'Anxious',t:'min',d:'dominanti e semitoni che non risolvono',
+    pool:[[0,'min',2],[1,'maj',3],[7,'7',3],[5,'min',1.5],[6,'7',1.5],[11,'maj',1],[2,'min',1]],
+    cx:[[0,'dim7',2],[1,'dim7',1.5],[11,'dim7',2],[7,'7b9',3],[8,'aug',1.5],[2,'m7b5',2],[0,'m6',1]],cad:[[7,'7'],[1,'maj'],[11,'maj']]},
+  pensive:{n:'Pensive',t:'min',d:'dorico: minore con IV maggiore',
+    pool:[[0,'min',3],[5,'maj',3],[10,'maj',3],[3,'maj',2],[7,'min',2],[5,'min',1.2],[8,'maj',1.2],[0,'m7',2]],
+    cx:[[5,'7',2],[10,'maj7',2],[3,'maj7',1.5],[0,'sus2',1.5],[0,'m6',1.5],[5,'sus2',1]],cad:[[10,'maj'],[5,'maj'],[7,'min']]},
+  melancholic:{n:'Melancholic',t:'min',d:'eolio: i–bVI–bIII–bVII',
+    pool:[[0,'min',3],[8,'maj',3],[3,'maj',2.5],[10,'maj',2.5],[5,'min',2.5],[7,'min',1.5],[7,'7',1],[0,'m7',1]],
+    cx:[[8,'maj7',2.5],[5,'m6',2],[3,'maj7',1.5],[10,'sus4',1.2],[2,'m7b5',1.5]],cad:[[10,'maj'],[7,'7'],[5,'min']]},
+  dreamy:{n:'Dreamy',t:'maj',d:'lidio: I–II maggiore',
+    pool:[[0,'maj',3],[2,'maj',3],[9,'min',2],[4,'min',2],[5,'maj',1.5],[11,'min',1],[9,'m7',1]],
+    cx:[[0,'maj7',3],[2,'7',1.5],[4,'m7',2],[0,'sus2',2],[5,'maj7',2],[0,'6',1.5]],cad:[[2,'maj'],[5,'maj'],[4,'min']]},
+  triumphant:{n:'Triumphant',t:'maj',d:'bVI–bVII–I, epico',
+    pool:[[0,'maj',3],[8,'maj',3],[10,'maj',3],[5,'maj',2],[7,'maj',2],[3,'maj',1.5]],
+    cx:[[0,'sus4',2],[0,'5',2],[8,'5',1.5],[10,'5',1.5],[7,'sus4',2],[0,'sus2',1.5]],cad:[[10,'maj'],[7,'maj']]},
+  swagger:{n:'Swagger',t:'dom',d:'desert blues: I7–IV7–bVII–bIII',
+    pool:[[0,'7',3],[5,'7',3],[10,'maj',2.5],[3,'maj',2.5],[7,'7',1.5],[0,'min',1]],
+    cx:[[0,'7#9',3],[0,'5',2],[3,'5',1.5],[10,'5',1.5],[6,'dim7',1.5],[0,'6',1.2]],cad:[[10,'maj'],[7,'7'],[5,'7'],[3,'maj']]},
+  hypnotic:{n:'Hypnotic',t:'min',d:'vamp statico, pochi movimenti',
+    pool:[[0,'min',3],[1,'maj',2.5],[10,'maj',2.5],[5,'min',1],[0,'m7',1.5]],
+    cx:[[0,'sus2',2],[0,'5',2],[1,'maj7',1.5],[10,'sus2',1.5]],cad:[[10,'maj'],[1,'maj']]}
+};
+// movimento della fondamentale: quarta/quinta e grado vicino suonano "giusti", il tritono solo se il mood lo vuole
+const ROOT_MOVE={5:1.4,7:1.4,2:1.15,10:1.15,1:1.1,11:1.1,3:1,4:1,8:1,9:1,6:.8,0:.3};
+const moodSel=()=>{const m=[...document.querySelectorAll('#moodChips .on')].map(b=>b.dataset.m);return m.length?m:['sinister'];};
+const isComplex=()=>!!document.querySelector('#cxSeg [data-c="cx"].on');
+function qOK(q){if(isBarre())return BARRE_Q.includes(q);return isComplex()?true:SIMPLE_Q.includes(q);}
+function mapQ(q){if(qOK(q))return q;if(isBarre()&&TO_BARRE[q]&&BARRE_Q.includes(TO_BARRE[q]))return TO_BARRE[q];if(!isComplex()&&TO_BARRE[q])return TO_BARRE[q];return null;}
+function moodPool(moods){
+  const P={},C={};
+  const add=(T,o,q,w)=>{q=mapQ(q);if(!q)return;const k=o+'|'+q;T[k]=(T[k]||0)+w;};
+  moods.forEach(id=>{const M=MOODS[id];M.pool.forEach(([o,q,w])=>add(P,o,q,w));if(isComplex())M.cx.forEach(([o,q,w])=>add(P,o,q,w*1.3));M.cad.forEach(([o,q])=>add(C,o,q,1));});
+  const toL=T=>Object.entries(T).map(([k,w])=>{const [o,q]=k.split('|');return [+o,q,w];});
+  return {pool:toL(P),cad:toL(C)};
+}
+function tonicFor(moods){
+  const votes={maj:0,min:0,dom:0};moods.forEach(id=>{const t=MOODS[id].t;if(t==='any')votes[pick(['maj','min','dom'])]++;else votes[t]++;});
+  const best=Object.keys(votes).filter(k=>votes[k]===Math.max(...Object.values(votes)));const t=pick(best);
+  let q=t==='maj'?'maj':t==='min'?'min':'7';
+  if(isComplex()&&Math.random()<.45){const alt={maj:['maj7','6','sus2'],min:['m7','m6','sus2'],dom:['7#9','7','5']}[t].filter(qOK);if(alt.length)q=pick(alt);}
+  return [0,mapQ(q)||(t==='min'?'min':'maj')];
+}
+function pickFrom(cands,prev,list){
+  const c=cands.filter(([o,q])=>!(prev&&o===prev[0]&&q===prev[1])&&!list.some(l=>l[0]===o&&l[1]===q));
+  if(!c.length)return null;
+  const used=new Set(list.map(l=>l[0]));
+  const w=c.map(([o,q,w])=>w*(prev?(ROOT_MOVE[(o-prev[0]+12)%12]||1):1)*(used.has(o)?.25:1));
+  const r=wchoice(c,w);return [r[0],r[1]];
+}
+// regole: si parte dalla tonica (o da un accordo scelto), l'ultimo accordo prepara il ritorno, niente ripetizioni
+function moodList(n,moods,first){
+  const {pool,cad}=moodPool(moods);const l=[first||tonicFor(moods)];if(n===1)return l;
+  for(let i=1;i<n;i++){const last=i===n-1,prev=l[l.length-1];
+    let c=null;if(last){const cc=cad.map(([o,q,w])=>[o,q,w*3]).filter(x=>x[0]!==0);c=pickFrom(cc.concat(pool.filter(x=>x[0]!==0).map(([o,q,w])=>[o,q,w*.3])),prev,l);}
+    if(!c)c=pickFrom(pool.filter(x=>!(x[0]===0&&i===1&&l[0][0]===0)),prev,l);
+    if(!c)c=pickFrom(pool,prev,[]);if(!c)break;l.push(c);}
+  return l;
+}
+function moodOne(i,list,moods){// un solo accordo nuovo, gli altri restano
+  const {pool,cad}=moodPool(moods);const prev=i>0?list[i-1]:null,others=list.filter((_,j)=>j!==i);
+  const cur=list[i];const not=x=>!(x[0]===cur[0]&&x[1]===cur[1]);
+  let cands;if(i===0)cands=pool.filter(x=>x[0]===0&&not(x));else if(i===list.length-1&&list.length>1)cands=cad.map(([o,q,w])=>[o,q,w*3]).concat(pool.map(([o,q,w])=>[o,q,w*.4])).filter(x=>x[0]!==0&&not(x));else cands=pool.filter(not);
+  return pickFrom(cands.map(([o,q,w])=>[o,q,w*(o===cur[0]?.2:1)]),prev,others)||pickFrom(pool.filter(not),prev,[]);
+}
+function resizeList(list,n,moods){
+  if(n===list.length)return list;
+  if(n<list.length){if(n===1)return [list[0]];return list.slice(0,n-1).concat([list[list.length-1]]);}
+  if(list.length===1)return moodList(n,moods,list[0]);
+  const l=list.slice();const {pool}=moodPool(moods);
+  while(l.length<n){const prev=l[l.length-2]||l[0];const c=pickFrom(pool.filter(x=>x[0]!==0),prev,l);if(!c)break;l.splice(l.length-1,0,c);}
+  return l;
+}
+/* ---- canzone intera ---- */
+const ROLES={intro:'Intro',verse:'Strofa',chorus:'Ritornello',bridge:'Bridge',outro:'Outro',pre:'Pre-ritornello',solo:'Solo'};
+function roleList(role,n,moods,ctx){
+  const {pool}=moodPool(moods);const tq=ctx.tonic;
+  if(role==='verse'||role==='intro'||role==='solo')return ctx.verse&&role!=='verse'?ctx.verse.slice():moodList(n,moods,tq);
+  if(role==='chorus'){// il ritornello parte "più in alto": IV, bVI, bIII o vi
+    const lift=pool.filter(x=>[5,8,3,9].includes(x[0]));const f=lift.length?pickFrom(lift,null,[]):null;return moodList(n,moods,f||tq);}
+  if(role==='bridge'){const usedFirst=[ctx.verse,ctx.chorus].filter(Boolean).map(l=>l[0][0]);
+    const c=pool.filter(x=>!usedFirst.includes(x[0])&&x[0]!==0);return moodList(n,moods,c.length?pickFrom(c,null,[]):tq);}
+  if(role==='outro'){if(n===1)return [tq];const l=moodList(n-1,moods,tq);// chiude sulla tonica
+    if(l.length<2){const c=pickFrom(pool.filter(x=>x[0]!==0),tq,l);if(c)l.push(c);}l.push(tq);return uniqKeepEnds(l,n);}
+  return moodList(n,moods,tq);
+}
+function uniqKeepEnds(l,n){return l.slice(0,n);}
+function genSong(n,moods){
+  const key=getKey(),cp=pick(COMPS),br=pick(BASSR);if(!locked())setBpm(cp.p.startsWith('P')?86+rnd(40):72+rnd(48));
+  const ctx={tonic:tonicFor(moods)};ctx.verse=roleList('verse',n,moods,ctx);ctx.chorus=roleList('chorus',n,moods,ctx);ctx.bridge=roleList('bridge',n,moods,ctx);
+  const outro=roleList('outro',n,moods,ctx);
+  const plan=[['intro',ctx.verse,1],['verse',ctx.verse,2],['chorus',ctx.chorus,2],['verse',ctx.verse,2],['chorus',ctx.chorus,2],['bridge',ctx.bridge,2],['chorus',ctx.chorus,2],['outro',outro,1]];
+  return plan.map(([role,list,reps],i)=>makePart(role,list,key,moods,cp,br,reps,i));
+}
+function makePart(role,list,key,moods,cp,br,reps,i){
+  const sk=scaleFor(list);
+  return {id:Date.now()+'_'+(i||0)+'_'+rnd(1e6),name:ROLES[role],role,key,sk,list:list.slice(),frets:list.map(([o,q])=>voiceOf((key+o)%12,q).frets),bpm,cp,br,reps,moods:moods.slice()};
+}
+
 /* ================= UI ================= */
 function setBpm(v){bpm=v;$('bpm').value=v;$('bpmv').textContent=v;updateTone();}
 Object.entries(SCALES).forEach(([k,s])=>{const o=document.createElement('option');o.value=k;o.textContent=s.name.split(' (')[0];$('scaleSel').appendChild(o);
   const g=document.createElement('optgroup');g.label=s.name.split(' (')[0];s.progs.forEach((p,i)=>{const op=document.createElement('option');op.value=k+'|'+i;op.textContent=p.n+' · '+p.c.map(([o,q])=>roman(o,q)).join(' ');g.appendChild(op);});$('progSel').appendChild(g);});
 $('progSel').onchange=()=>{const v=$('progSel').value;if(v==='r')return;if(!ex)gen('all');gen('preset',v);$('progSel').value='r';};
-$('newAll').onclick=()=>gen('all');
 document.querySelectorAll('#nSeg button').forEach(b=>b.onclick=()=>{setSeg(+b.dataset.n);if(ex)gen('count');else gen('all');});
 $('barre').onchange=()=>{if(ex)gen('barre');};
 $('key').onchange=()=>{if(ex&&$('key').value!=='r')gen('key',+$('key').value);};
@@ -1182,6 +1331,21 @@ document.querySelectorAll('.navb').forEach(b=>b.onclick=()=>showPage(b.dataset.p
 $('songPlay').onclick=()=>{if(playing&&loop&&loop.song){stop();return;}playSong();};
 $('songCopy').onclick=()=>{const t=songText();if(!t)return;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('songCopy').textContent='✓ copiato';setTimeout(()=>$('songCopy').textContent='📋 Copia testo',1500);},()=>{$('songText').hidden=false;$('songText').value=t;});};
 const _stop=stop;stop=function(){_stop();const b=$('songPlay');if(b)b.textContent='▶ Suona la canzone';$('songNow').textContent='';document.querySelectorAll('.part.now').forEach(e=>e.classList.remove('now'));};
+
+/* mood, complessità, canzone intera */
+document.querySelectorAll('#moodChips button').forEach(b=>b.onclick=()=>{b.classList.toggle('on');});
+document.querySelectorAll('#cxSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#cxSeg button').forEach(x=>x.classList.toggle('on',x===b));if(ex)gen('cx');});
+let songArm=false;
+$('newAll').onclick=()=>{
+  if(!$('songMode').checked){gen('all');return;}
+  if(song.length&&!songArm){songArm=true;$('newAll').textContent='Sostituisco la canzone? Premi ancora';setTimeout(()=>{songArm=false;$('newAll').textContent='🎲 Nuova canzone';},3500);return;}
+  songArm=false;song=genSong(nSel(),moodSel());saveSong();
+  const v=song.find(p=>p.role==='verse')||song[0];gen('load',v);$('newAll').textContent='🎲 Nuova canzone';showPage('song');};
+$('songMode').onchange=()=>{$('newAll').textContent=$('songMode').checked?'🎲 Nuova canzone':'🎲 Nuovo giro';};
+$('songAdd').onchange=()=>{const r=$('songAdd').value;if(!r)return;const ref=song[0];const mo=ref&&ref.moods?ref.moods:moodSel();const key=ref?ref.key:(ex?ex.key:getKey());
+  const tonic=ref?ref.list[0]:tonicFor(mo);const n=ref?ref.list.length:nSel();const cp=ref?ref.cp:pick(COMPS),br=ref?ref.br:pick(BASSR);
+  const verse=song.find(p=>p.role==='verse');const L=roleList(r,n,mo,{tonic,verse:verse&&verse.list});
+  song.push(makePart(r,L,key,mo,cp,br,r==='intro'||r==='outro'?1:2,song.length));saveSong();renderSong();};
 renderTracks();saveSong();
 
 </script>
